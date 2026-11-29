@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { enableOrderNotifications } from './lib/pushNotifications.js';
+import React, { useEffect, useRef, useState } from 'react';
+import { enableOrderNotifications, onNewOrderAlert, pushSupported } from './lib/pushNotifications.js';
 
 export default function PushNotifications({ notify }) {
   const [configured, setConfigured] = useState(null);
@@ -7,14 +7,21 @@ export default function PushNotifications({ notify }) {
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
 
+  const notifyRef = useRef(notify);
+  notifyRef.current = notify;
+
   useEffect(() => {
-    setSupported('Notification' in window && 'serviceWorker' in navigator && window.isSecureContext);
+    setSupported(pushSupported());
+    try {
+      if ('Notification' in window && Notification.permission === 'granted' && localStorage.getItem('stationery-push-enabled') === '1') setEnabled(true);
+    } catch { /* storage is optional */ }
     fetch('/api/firebase-config', { cache: 'no-store' })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
         setConfigured(response.ok && data.configured === true);
       })
       .catch(() => setConfigured(false));
+    return onNewOrderAlert((reference) => notifyRef.current('New order ' + (reference || '') + ' received. Refresh the list to see it.'));
   }, []);
 
   async function enable() {
@@ -22,6 +29,7 @@ export default function PushNotifications({ notify }) {
     try {
       await enableOrderNotifications();
       setEnabled(true);
+      try { localStorage.setItem('stationery-push-enabled', '1'); } catch { /* optional */ }
       notify('Phone order notifications are enabled on this device.');
     } catch (error) {
       notify(error.message || 'Could not enable phone notifications.');

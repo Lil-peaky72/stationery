@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+import { isPlausibleFcmToken } from '../_shared/fcm.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,55 +7,57 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Content-Type': 'application/json'
 };
+const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: corsHeaders });
+const MAX_DEVICES_PER_ADMIN = 10;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  if (req.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: corsHeaders });
+  if (req.method !== 'POST') return reply(405, { error: 'Method not allowed' });
 
-  const authorization = req.headers.get('Authorization') || '';
-  const jwt = authorization.replace(/^Bearer\\s+/i, '');
-  if (!jwt) return new Response(JSON.stringify({ error: 'Sign in as an administrator first.' }), { status: 401, headers: corsHeaders });
+  const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!jwt) return reply(401, { error: 'Sign in as an administrator first.' });
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-
-  const userClient = createClient(supabaseUrl, anonKey, {
+  const userClient = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: `Bearer ${jwt}` } },
     auth: { persistSession: false, autoRefreshToken: false }
   });
   const { data: userData, error: userError } = await userClient.auth.getUser(jwt);
-  if (userError || !userData.user) {
-    return new Response(JSON.stringify({ error: 'Your administrator session is invalid. Sign in again.' }), { status: 401, headers: corsHeaders });
-  }
+  if (userError || !userData.user) return reply(401, { error: 'Your administrator session is invalid. Sign in again.' });
 
+  // Same allowlist the admin page uses: only active rows in stationery_admins pass.
   const { data: isAdmin, error: adminError } = await userClient.rpc('is_stationery_admin');
-  if (adminError || isAdmin !== true) {
-    return new Response(JSON.stringify({ error: 'Only an approved Stationery administrator can register a device.' }), { status: 403, headers: corsHeaders });
-  }
+  if (adminError || isAdmin !== true) return reply(403, { error: 'Only an approved Stationery administrator can register a device.' });
 
   const body = await req.json().catch(() => ({}));
-  const fid = typeof body.fid === 'string' ? body.fid.trim() : '';
-  if (fid.length < 10 || fid.length > 256) {
-    return new Response(JSON.stringify({ error: 'Invalid Firebase installation ID.' }), { status: 400, headers: corsHeaders });
-  }
+  const token = typeof body.token === 'string' ? body.token.trim() : '';
+  if (!isPlausibleFcmToken(token)) return reply(400, { error: 'Invalid push registration token.' });
 
-  const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+  const adminClient = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
   const now = new Date().toISOString();
+  // Same token = same browser: update it (and re-activate it) instead of adding a duplicate row.
   const { error: saveError } = await adminClient.from('stationery_push_devices').upsert({
     user_id: userData.user.id,
-    fid,
+    token,
     user_agent: typeof body.userAgent === 'string' ? body.userAgent.slice(0, 500) : null,
+    active: true,
+    last_error: null,
+    deactivated_at: null,
     updated_at: now,
     last_seen_at: now
-  }, { onConflict: 'fid' });
-
+  }, { onConflict: 'token' });
   if (saveError) {
-    console.error('Could not save Stationery push device:', saveError);
-    return new Response(JSON.stringify({ error: 'Could not save this device for notifications.' }), { status: 500, headers: corsHeaders });
+    console.error('Could not save Stationery push device:', saveError.code, saveError.message);
+    return reply(500, { error: 'Could not save this device for notifications.' });
   }
 
-  return new Response(JSON.stringify({ success: true }), { status: 200, headers: corsHeaders });
+  // Keep the table tidy: an admin keeps their newest devices only.
+  const { data: mine } = await adminClient.from('stationery_push_devices')
+    .select('id').eq('user_id', userData.user.id).order('updated_at', { ascending: false });
+  const extra = (mine || []).slice(MAX_DEVICES_PER_ADMIN).map((row: { id: string }) => row.id);
+  if (extra.length) await adminClient.from('stationery_push_devices').delete().in('id', extra);
+
+  return reply(200, { success: true });
 });

@@ -9,7 +9,8 @@ This feature adds an optional browser push alert for approved Stationery adminis
 - A separate Edge Function that receives the Supabase order-insert webhook and sends FCM messages.
 - A private `stationery_push_devices` table. Browser users have no direct table privileges; trusted Edge Functions use the service role.
 - The Admin > Orders & printing panel gets an **Enable phone notifications** control.
-- Push messages contain only the order type and reference, not customer names, phone numbers, uploaded file names, or document contents.
+- Push messages contain only the order reference, order type, pages/copies and total, never customer names, phone numbers, file names, or document contents.
+- Each device is registered with its real FCM registration token (from Firebase `getToken()`), not a Firebase Installation ID.
 
 No changes are made to checkout, pricing, document generation, printing, order statuses, storage, or 48-hour file cleanup.
 
@@ -21,7 +22,7 @@ No changes are made to checkout, pricing, document generation, printing, order s
 4. Ensure the Firebase Cloud Messaging API is enabled for the project.
 5. In Project settings > General, copy the web app config values.
 
-Add these environment variables to the Vercel project **Stationery** for Production (and Preview if you want to test on preview deployments):
+Add these public web-app values to the Vercel project **Stationery** for **Preview only** while testing (they are already set for the `feature/order-push-notifications` branch). Add them to Production only when you decide to go live:
 
 - `FIREBASE_API_KEY`
 - `FIREBASE_AUTH_DOMAIN`
@@ -40,15 +41,15 @@ The sender function uses Firebase Cloud Messaging HTTP v1. Create a service-acco
 In Supabase Dashboard > Edge Functions > Secrets, add:
 
 - `FIREBASE_SERVICE_ACCOUNT_JSON` = the complete service-account JSON, preferably minified to one line.
-- `STATIONERY_WEBHOOK_SECRET` = a long random secret of your own choosing.
+- `STATIONERY_WEBHOOK_SECRET` = a long random secret of your own choosing (at least 24 characters; shorter values are refused).
 
 Do not commit either value to the repository or put them in Vercel frontend environment variables.
 
 ## 3. Create the database table
 
-Run `supabase/stationery-push-notifications.sql` once in Supabase SQL Editor.
+Run `supabase/stationery-push-notifications.sql` once in Supabase SQL Editor (safe to run again; it also upgrades the earlier installation-ID table).
 
-This only creates the device-token table. It does not change the existing `orders` table or its policies.
+It creates `stationery_push_devices` (FCM tokens, active flag) and `stationery_push_sent` (one row per announced order, so retries never notify twice). Both are private to the service role. It does not change `orders` or any policy.
 
 ## 4. Deploy the Edge Functions
 
@@ -90,9 +91,17 @@ The webhook runs after the order insert and is asynchronous. Do not add UPDATE e
 3. Sign in at `/admin` using the approved administrator account.
 4. Open the **Orders & printing** tab and tap **Enable phone notifications**.
 5. Choose **Allow** when Chrome asks.
-6. Place a small test order from another browser/device. The phone should receive a notification. Tapping it opens `/admin`.
+6. Place a small test order from another browser/device. The phone should receive a notification. Tapping it opens the `/admin` Orders page.
 
 The website does not need to remain open after registration. The phone does need an internet connection, and Chrome/site notifications must remain allowed.
+
+## How delivery works
+
+1. A customer order is saved (INSERT into `orders`). Failed or abandoned orders never insert, so they never notify.
+2. The Database Webhook calls `notify-new-order` with the secret header. The function re-reads the order from the database, claims the reference in `stationery_push_sent` (exactly once), and loads devices of administrators who are still active in `stationery_admins`.
+3. It signs an OAuth2 token from the service account and sends one FCM HTTP v1 data message per device.
+4. Tokens that FCM reports as `UNREGISTERED`/invalid are marked inactive and skipped from then on. Registering again re-activates them.
+5. The service worker shows the notification even when Chrome is in the background. If the admin page is open it also shows a toast.
 
 ## Troubleshooting
 

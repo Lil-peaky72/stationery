@@ -1,9 +1,10 @@
 import { supabase } from './supabase.js';
 
-const FIREBASE_VERSION = '12.12.1';
 let firebaseReady;
 
-async function getFirebaseMessaging() {
+// Public Firebase web config comes from /api/firebase-config (never any private key).
+// The Firebase SDK is loaded only when an administrator presses the button.
+async function loadFirebase() {
   if (!firebaseReady) {
     firebaseReady = (async () => {
       const response = await fetch('/api/firebase-config', { cache: 'no-store' });
@@ -11,35 +12,28 @@ async function getFirebaseMessaging() {
       if (!response.ok || !config.configured) {
         throw new Error(config.message || 'Firebase notifications are not configured on the website yet.');
       }
-
-      // Use Firebase's current FID-based registration API rather than the deprecated
-      // legacy FCM registration-token API.
-      const [appSdk, messagingSdk] = await Promise.all([
-        import(/* @vite-ignore */ `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app.js`),
-        import(/* @vite-ignore */ `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-messaging.js`)
+      const [{ initializeApp, getApps, getApp }, messagingSdk] = await Promise.all([
+        import('firebase/app'),
+        import('firebase/messaging')
       ]);
-      if (!(await messagingSdk.isSupported())) {
-        throw new Error('This browser does not support web push notifications.');
-      }
-      const app = appSdk.getApps().length ? appSdk.getApp() : appSdk.initializeApp(config.firebaseConfig);
-      const messaging = messagingSdk.getMessaging(app);
-      return { messaging, vapidKey: config.vapidKey, messagingSdk };
-    })().catch((error) => {
-      firebaseReady = null;
-      throw error;
-    });
+      if (!(await messagingSdk.isSupported())) throw new Error('This browser does not support web push notifications.');
+      const app = getApps().length ? getApp() : initializeApp(config.firebaseConfig);
+      return { messaging: messagingSdk.getMessaging(app), vapidKey: config.vapidKey, messagingSdk };
+    })().catch((error) => { firebaseReady = null; throw error; });
   }
   return firebaseReady;
 }
 
-export async function enableOrderNotifications() {
-  if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-    throw new Error('This browser does not support web notifications. Please use Chrome on Android.');
-  }
-  if (!window.isSecureContext) {
-    throw new Error('Notifications require the secure HTTPS Stationery website.');
-  }
+export function pushSupported() {
+  return typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator
+    && 'PushManager' in window && window.isSecureContext;
+}
 
+// Must be called from a button press: it is what asks Chrome for notification permission.
+export async function enableOrderNotifications() {
+  if (!pushSupported()) {
+    throw new Error('This browser does not support push notifications. Use Chrome on Android over HTTPS.');
+  }
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
     throw new Error(permission === 'denied'
@@ -47,50 +41,35 @@ export async function enableOrderNotifications() {
       : 'Notification permission was not granted.');
   }
 
-  const { messaging, vapidKey, messagingSdk } = await getFirebaseMessaging();
+  const { messaging, vapidKey, messagingSdk } = await loadFirebase();
   const serviceWorkerRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
   await navigator.serviceWorker.ready;
 
-  // FCM's current API returns a Firebase Installation ID through onRegistered().
-  let registrationTimeout;
-  let unsubscribe = () => {};
-  const fidReady = new Promise((resolve, reject) => {
-    registrationTimeout = window.setTimeout(() => {
-      unsubscribe();
-      reject(new Error('Firebase did not finish registering this device. Please try again.'));
-    }, 20000);
-    unsubscribe = messagingSdk.onRegistered(messaging, (fid) => {
-      window.clearTimeout(registrationTimeout);
-      unsubscribe();
-      resolve(fid);
-    });
-  });
-
+  // getToken() returns the FCM registration token (not a Firebase Installation ID).
+  let token;
   try {
-    await messagingSdk.register(messaging, { vapidKey, serviceWorkerRegistration });
+    token = await messagingSdk.getToken(messaging, { vapidKey, serviceWorkerRegistration });
   } catch (error) {
-    window.clearTimeout(registrationTimeout);
-    unsubscribe();
-    throw error;
+    console.error('FCM getToken failed:', error?.code || error?.name);
+    throw new Error('Firebase could not register this device (' + (error?.code || 'unknown error') + '). Check the VAPID key and try again.');
   }
-  const fid = await fidReady;
-  if (!fid) throw new Error('Chrome did not provide a push registration. Please try again.');
+  if (!token) throw new Error('Chrome did not provide a push token. Please try again.');
 
   const { error } = await supabase.functions.invoke('register-push-device', {
-    body: { fid, userAgent: navigator.userAgent.slice(0, 500) }
+    body: { token, userAgent: navigator.userAgent.slice(0, 500) }
   });
-  if (error) throw new Error(error.message || 'Could not save this phone for order notifications.');
-
-  // If an order arrives while the admin page is open, still show a system notification.
-  messagingSdk.onMessage(messaging, (payload) => {
-    const data = payload.data || {};
-    const title = data.title || 'New Stationery order';
-    const options = {
-      body: data.body || 'A new customer order has arrived.',
-      data: { url: data.url || '/admin' }
-    };
-    if (Notification.permission === 'granted') new Notification(title, options);
-  });
-
+  if (error) {
+    let detail = '';
+    try { detail = (await error.context?.json?.())?.error || ''; } catch { /* ignore */ }
+    throw new Error(detail || 'Could not save this phone for order notifications.');
+  }
   return true;
+}
+
+// Tells the open admin page when the service worker has just shown a new-order alert.
+export function onNewOrderAlert(callback) {
+  if (!('serviceWorker' in navigator)) return () => {};
+  const handler = (event) => { if (event.data?.type === 'stationery-new-order') callback(event.data.reference); };
+  navigator.serviceWorker.addEventListener('message', handler);
+  return () => navigator.serviceWorker.removeEventListener('message', handler);
 }
