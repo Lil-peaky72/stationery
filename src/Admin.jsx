@@ -41,6 +41,7 @@ export default function Admin() {
   const [signingIn, setSigningIn] = useState(false);
 
   const [orders, setOrders] = useState([]);
+  const [documentCounts, setDocumentCounts] = useState({ pending: 0, all: 0, orders: 0 });
   const [selected, setSelected] = useState([]);
   const [tab, setTab] = useState('orders');
   const [filter, setFilter] = useState('Pending');
@@ -67,13 +68,28 @@ export default function Admin() {
   }, []);
 
   const loadOrders = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('orders')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(250);
-    if (error) notify('Could not load orders: ' + error.message);
-    else setOrders(data || []);
+    const [ordersResult, pendingDocumentsResult, allDocumentsResult, allOrdersResult] = await Promise.all([
+      supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(250),
+      supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'Pending').not('file_path', 'is', null),
+      supabase.from('orders').select('id', { count: 'exact', head: true }).or('file_path.not.is.null,file_deleted_at.not.is.null'),
+      supabase.from('orders').select('id', { count: 'exact', head: true })
+    ]);
+
+    if (ordersResult.error) {
+      notify('Could not load orders: ' + ordersResult.error.message);
+      return;
+    }
+    const countError = pendingDocumentsResult.error || allDocumentsResult.error || allOrdersResult.error;
+    if (countError) {
+      notify('Could not load document totals: ' + countError.message);
+      return;
+    }
+    setOrders(ordersResult.data || []);
+    setDocumentCounts({
+      pending: pendingDocumentsResult.count || 0,
+      all: allDocumentsResult.count || 0,
+      orders: allOrdersResult.count || 0
+    });
   }, [notify]);
 
   // Only accounts on the admin allowlist get past this point.
@@ -100,6 +116,10 @@ export default function Admin() {
     });
   }, [orders, filter, query]);
 
+  // Count every uploaded document type (PDF and Word), including records whose files
+  // were automatically deleted after 48 hours. Keep the PDF-only queue for printing.
+  const allDocuments = orders.filter((order) => Boolean(order.file_path || order.file_deleted_at));
+  const pendingDocuments = orders.filter((order) => order.status === 'Pending' && Boolean(order.file_path));
   const pending = orders.filter((order) => order.status === 'Pending' && isPdfPath(order.file_path));
   const printerOptions = printerList.filter((item) => {
     const isUsb = /^USB/i.test(item.port || '');
@@ -301,8 +321,10 @@ export default function Admin() {
 
         {tab === 'orders' && <>
         <div className="admin-stats">
-          <div><small>Pending PDF jobs</small><strong>{pending.length}</strong></div>
-          <div><small>All orders</small><strong>{orders.length}</strong></div>
+          <div><small>Pending documents</small><strong>{documentCounts.pending}</strong></div>
+          <div><small>All documents (PDF + Word)</small><strong>{documentCounts.all}</strong></div>
+          <div><small>PDF jobs ready to print</small><strong>{pending.length}</strong></div>
+          <div><small>All orders</small><strong>{documentCounts.orders}</strong></div>
           <div><small>Printed</small><strong>{orders.filter((order) => order.status === 'Printed').length}</strong></div>
           <div><small>Failed</small><strong>{orders.filter((order) => order.status === 'Failed').length}</strong></div>
         </div>
