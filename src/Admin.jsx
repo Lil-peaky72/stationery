@@ -100,6 +100,10 @@ export default function Admin() {
     });
   }, [orders, filter, query]);
 
+  // Count every uploaded document type (PDF and Word), including records whose files
+  // were automatically deleted after 48 hours. Keep the PDF-only queue for printing.
+  const allDocuments = orders.filter((order) => Boolean(order.file_path || order.file_deleted_at));
+  const pendingDocuments = orders.filter((order) => order.status === 'Pending' && Boolean(order.file_path));
   const pending = orders.filter((order) => order.status === 'Pending' && isPdfPath(order.file_path));
   const printerOptions = printerList.filter((item) => {
     const isUsb = /^USB/i.test(item.port || '');
@@ -301,7 +305,9 @@ export default function Admin() {
 
         {tab === 'orders' && <>
         <div className="admin-stats">
-          <div><small>Pending PDF jobs</small><strong>{pending.length}</strong></div>
+          <div><small>Pending documents</small><strong>{pendingDocuments.length}</strong></div>
+          <div><small>All documents (PDF + Word)</small><strong>{allDocuments.length}</strong></div>
+          <div><small>PDF jobs ready to print</small><strong>{pending.length}</strong></div>
           <div><small>All orders</small><strong>{orders.length}</strong></div>
           <div><small>Printed</small><strong>{orders.filter((order) => order.status === 'Printed').length}</strong></div>
           <div><small>Failed</small><strong>{orders.filter((order) => order.status === 'Failed').length}</strong></div>
