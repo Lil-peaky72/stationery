@@ -44,6 +44,7 @@ Deno.serve(async (req) => {
   // Same token = same browser: update it (and re-activate it) instead of adding a duplicate row.
   const { error: saveError } = await adminClient.from('stationery_push_devices').upsert({
     user_id: userData.user.id,
+    fcm_token: token,
     token,
     user_agent: typeof body.userAgent === 'string' ? body.userAgent.slice(0, 500) : null,
     active: true,
