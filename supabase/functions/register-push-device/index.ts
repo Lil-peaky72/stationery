@@ -1,5 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
-import { isPlausibleFcmToken } from '../_shared/fcm.ts';
+
+// A real FCM registration token is a long URL-safe string like "dX3...:APA91b...". Installation IDs are 22 characters.
+function isPlausibleFcmToken(value: unknown): value is string {
+  return typeof value === 'string' && value.length >= 100 && value.length <= 4096 && /^[A-Za-z0-9_:\-.]+$/.test(value);
+}
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
