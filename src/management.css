@@ -1,0 +1,58 @@
+/* Management dashboard. Loaded only when the Management tab is opened. Uses the same navy and teal as the rest of the admin area. */
+
+.mg-note{font-size:11px;color:#718096;line-height:1.6;margin:12px 0 0}
+.mg-warning{background:#fff7e6;border:1px solid #f1d9a8;color:#7a5a16;border-radius:8px;padding:11px 14px;font-size:12px;line-height:1.6;margin:0 0 16px}
+.mg-error{background:#fdeceb;border:1px solid #f1c4c1;color:#a33a34;border-radius:8px;padding:12px 14px;font-size:12px;margin:0 0 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mg-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
+.mg-seg{display:inline-flex;border:1px solid #dce3eb;border-radius:6px;overflow:hidden;background:#fff}
+.mg-seg button{border:0;background:#fff;color:#18375f;padding:8px 12px;font-size:11px;font-weight:700;cursor:pointer}
+.mg-seg button+button{border-left:1px solid #dce3eb}
+.mg-seg button.active{background:#102b56;color:#fff}
+.mg-seg button:disabled{opacity:.4;cursor:not-allowed}
+.mg-compare{font-size:11px;color:#718096}
+
+.mg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px;margin-bottom:18px}
+.mg-kpi{background:#fff;border:1px solid #e4e9f0;border-radius:9px;padding:16px;min-width:0}
+.mg-kpi small,.mg-kpi strong,.mg-kpi span{display:block}
+.mg-kpi small{font-size:11px;color:#718096}
+.mg-kpi strong{font-size:22px;color:#102b56;margin-top:7px;overflow-wrap:anywhere}
+.mg-kpi .mg-prev{font-size:10px;color:#8793a2;margin-top:6px}
+.mg-kpi .mg-hint{font-size:10px;color:#8793a2;margin-top:6px;line-height:1.5}
+.mg-delta{display:inline-block;font-style:normal;font-size:11px;font-weight:700;margin-top:6px;padding:3px 7px;border-radius:20px}
+.mg-delta.good{background:#e7f5ee;color:#18704b}
+.mg-delta.bad{background:#fdeceb;color:#a33a34}
+.mg-delta.flat{background:#eef1f5;color:#5d6b7e}
+.mg-section-title{font-size:13px;font-weight:800;color:#102b56;margin:22px 0 10px}
+
+.mg-legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 10px;font-size:11px;color:#43536a}
+.mg-legend span{display:inline-flex;align-items:center;gap:6px}
+.mg-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.seg-pdf{fill:#102b56;background:#102b56}
+.seg-docx{fill:#23827e;background:#23827e}
+.seg-doc{fill:#d69e2e;background:#d69e2e}
+.seg-other{fill:#8a97a8;background:#8a97a8}
+.seg-dark{fill:#23827e;background:#23827e}
+.seg-light{fill:#b9ddd9;background:#b9ddd9}
+
+.mg-table-wrap{overflow-x:auto}
+.mg-table{width:100%;border-collapse:collapse;text-align:left;min-width:420px}
+.mg-table th{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#8591a1;background:#f7f9fb;padding:0}
+.mg-table th button{all:unset;box-sizing:border-box;width:100%;padding:11px 10px;cursor:pointer;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#6b7788}
+.mg-table th button:focus-visible{outline:2px solid #23827e;outline-offset:-2px}
+.mg-table th.num,.mg-table td.num{text-align:right}
+.mg-table td{padding:11px 10px;border-top:1px solid #edf0f4;font-size:12px;color:#43536a}
+.mg-table td:first-child{color:#18375f;font-weight:700}
+.mg-badge{display:inline-block;margin-left:8px;padding:2px 7px;border-radius:20px;font-size:9px;font-weight:800;background:#e7f5ee;color:#18704b;vertical-align:middle}
+.mg-empty{text-align:center;color:#9aa4b2;font-size:12px;padding:28px 0;margin:0}
+.mg-skeleton{height:92px;border-radius:9px;background:linear-gradient(90deg,#eef1f5,#f6f8fb,#eef1f5);background-size:200% 100%;animation:mg-pulse 1.2s ease-in-out infinite}
+@keyframes mg-pulse{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.mg-skeletons{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+.mg-busy{opacity:.55;pointer-events:none;transition:opacity .15s}
+
+@media(max-width:520px){
+  .mg-kpis{grid-template-columns:1fr 1fr;gap:10px}
+  .mg-kpi{padding:13px}
+  .mg-kpi strong{font-size:17px}
+  .mg-seg button{padding:8px 10px}
+}
+@media(prefers-reduced-motion:reduce){.mg-skeleton{animation:none}}
