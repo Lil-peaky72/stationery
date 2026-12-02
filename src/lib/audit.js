@@ -65,3 +65,24 @@ export async function loadActivity(client, { start, end, currentId }) {
     truncated: Object.values(sources).some((s) => s.total > s.rows.length)
   };
 }
+
+// Every entry in the range (no 200 limit), for the Excel file. Sources whose SQL has not been run are skipped.
+async function pageAll(build, col) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build().order(col, { ascending: true }).order('id', { ascending: true }).range(from, from + 999);
+    if (error) return isMissing(error) ? [] : (() => { throw error; })();
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+}
+
+export async function loadAllActivity(client, { start, end, currentId }) {
+  const [price, stock, order] = await Promise.all([
+    pageAll(() => client.from('stationery_price_log').select('id, price_key, label, old_price, new_price, changed_by, changed_at').gte('changed_at', start).lt('changed_at', end), 'changed_at'),
+    pageAll(() => client.from('stationery_stock_movements').select('id, quantity_change, kind, note, created_by, created_at, stationery_products(name)').gte('created_at', start).lt('created_at', end), 'created_at'),
+    pageAll(() => client.from('stationery_order_status_log').select('id, from_status, to_status, changed_by, changed_at, orders(reference)').gte('changed_at', start).lt('changed_at', end), 'changed_at')
+  ]);
+  return mergeEvents({ price, stock, order }, currentId);
+}

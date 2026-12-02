@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './lib/supabase.js';
 import { dateKey, presetRange, rangeBounds, timeOfDay, todayKey } from './lib/analytics.js';
-import { SOURCE_NAMES, TYPES, loadActivity } from './lib/audit.js';
+import { SOURCE_NAMES, TYPES, loadActivity, loadAllActivity } from './lib/audit.js';
 import './inventory.css';
 import './audit.css';
 
@@ -12,6 +12,8 @@ export default function AuditPanel() {
   const [range, setRange] = useState(() => presetRange('month30'));
   const [preset, setPreset] = useState('month30');
   const [type, setType] = useState('all');
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const [state, setState] = useState({ loading: true, data: null, error: '' });
   const invalid = !range.from || !range.to || range.from > range.to;
 
@@ -30,6 +32,16 @@ export default function AuditPanel() {
   useEffect(() => { load(); }, [load]);
 
   const events = useMemo(() => (state.data ? state.data.events.filter((e) => type === 'all' || e.type === type) : []), [state.data, type]);
+  async function exportExcel() {
+    setExporting(true); setExportError('');
+    try {
+      const { data: auth } = await supabase.auth.getUser();
+      const { start, end } = rangeBounds(range.from, range.to);
+      const all = await loadAllActivity(supabase, { start, end, currentId: auth?.user?.id });
+      const { downloadAuditWorkbook } = await import('./lib/exportAudit.js');
+      await downloadAuditWorkbook({ events: all.filter((e) => type === 'all' || e.type === type), range });
+    } catch (error) { setExportError(error?.message || 'unknown error'); } finally { setExporting(false); }
+  }
   const choose = (id) => { setPreset(id); setRange(presetRange(id)); };
   const change = (key, value) => { setPreset('custom'); setRange({ ...range, [key]: value }); };
   const sources = state.data?.sources;
@@ -38,7 +50,8 @@ export default function AuditPanel() {
 
   return (
     <section className="admin-panel">
-      <div className="admin-panel-title"><div><h2>Activity log</h2><p>Price changes, stock changes and order status changes in one list, newest first. Records are append-only.</p></div></div>
+      <div className="admin-panel-title"><div><h2>Activity log</h2><p>Price changes, stock changes and order status changes in one list, newest first. Records are append-only.</p></div>
+        <button type="button" className="admin-quiet" onClick={exportExcel} disabled={exporting || invalid}>{exporting ? 'Preparing Excel…' : 'Download Excel (.xlsx)'}</button></div>
       <div className="admin-range">
         <div className="admin-chips" role="group" aria-label="Quick periods">
           {PERIODS.map(([id, label]) => <button key={id} type="button" className={'admin-chip' + (preset === id ? ' active' : '')} onClick={() => choose(id)}>{label}</button>)}
@@ -51,6 +64,7 @@ export default function AuditPanel() {
       <div className="admin-chips au-types" role="group" aria-label="Type of activity">
         {TYPES.map((t) => <button key={t.id} type="button" className={'admin-chip' + (type === t.id ? ' active' : '')} onClick={() => setType(t.id)}>{t.label}</button>)}
       </div>
+      {exportError && <p className="iv-banner iv-bad" role="alert">Could not create the Excel file: {exportError}</p>}
       {invalid && <p className="iv-banner iv-bad" role="alert">The start date must be on or before the end date.</p>}
       {state.error && <p className="iv-banner iv-bad" role="alert">Could not load the activity: {state.error} <button type="button" className="iv-link" onClick={load}>Try again</button></p>}
       {failed.map(([key, s]) => <p key={key} className="iv-banner iv-bad" role="alert">{SOURCE_NAMES[key]} could not be loaded: {s.error}</p>)}
