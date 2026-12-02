@@ -30,7 +30,7 @@ function addTable(workbook, name, columns, rows) {
 }
 
 // Builds the management workbook. `ExcelJS` is passed in so the same code runs in the browser and in tests.
-export function buildManagementWorkbook(ExcelJS, { range, granularity, overview, documents, sales, orders }) {
+export function buildManagementWorkbook(ExcelJS, { range, granularity, overview, documents, sales, printing, orders }) {
   const { from, to } = range;
   const previous = previousRange(range);
   const workbook = new ExcelJS.Workbook();
@@ -50,6 +50,7 @@ export function buildManagementWorkbook(ExcelJS, { range, granularity, overview,
     'Order values are the totals recorded on each order. No cost data exists, so no profit is calculated.',
     'Orders are grouped by the date they were placed because no completion date is stored.'
   ];
+  if (printing) notes.push('Printing dates are the last time an order was marked Printed. Retried jobs and past failures are not recorded, only the current status.');
   notes.forEach((text, i) => {
     const cell = sheet.getCell(`A${3 + i}`);
     cell.value = text;
@@ -99,6 +100,17 @@ export function buildManagementWorkbook(ExcelJS, { range, granularity, overview,
     ['Automatically deleted files', documents.totals.auto_deleted, '0'],
     ['Documents with unknown page count', documents.totals.orders_unknown_pages, '0']
   ];
+  if (printing) {
+    extra.push(
+      ['Printing jobs received (orders with a document)', printing.totals.jobs_received, '0'],
+      ['Printing jobs successfully printed', printing.totals.jobs_printed, '0'],
+      ['Printing jobs still in Failed status', printing.totals.jobs_failed, '0'],
+      ['Average hours from order to marked Printed', printing.turnaround.avg_hours, '0.0'],
+      ['Median hours from order to marked Printed', printing.turnaround.median_hours, '0.0'],
+      ['Jobs waiting to print when exported', printing.live.waiting, '0'],
+      ['Jobs in Failed status when exported', printing.live.failed_now, '0']
+    );
+  }
   for (const [label, value, format] of extra) {
     const row = sheet.getRow(rowIndex++);
     row.getCell(1).value = label;
@@ -152,6 +164,16 @@ export function buildManagementWorkbook(ExcelJS, { range, granularity, overview,
     ['Total uploaded', 16, 'total', '0'],
     ['Printed', 12, 'printed', '0']
   ], docSeries);
+
+  if (printing) {
+    const printSeries = fillSeries(printing.series, from, to, granularity, { jobs: 0, pages: 0, copies: 0 });
+    addTable(workbook, 'Printing by Period', [
+      [granularity === 'day' ? 'Date printed' : granularity === 'week' ? 'Week starting' : 'Month', 16, (r) => (granularity === 'month' ? bucketLabel(r.key, 'month') : excelDate(r.key)), granularity === 'month' ? null : 'yyyy-mm-dd'],
+      ['Jobs printed', 14, (r) => Number(r.jobs), '0'],
+      ['Pages printed (pages x copies)', 28, (r) => Number(r.pages), TZS_FORMAT],
+      ['Copies printed', 15, (r) => Number(r.copies), TZS_FORMAT]
+    ], printSeries);
+  }
 
   // --- Orders (customer names and phone numbers are left out of management reports) -------
   const ordersSheet = addTable(workbook, 'Orders', [

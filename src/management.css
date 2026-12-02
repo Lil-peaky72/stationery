@@ -22,6 +22,9 @@
 .mg-delta.good{background:#e7f5ee;color:#18704b}
 .mg-delta.bad{background:#fdeceb;color:#a33a34}
 .mg-delta.flat{background:#eef1f5;color:#5d6b7e}
+.mg-kpi.attn{border-color:#f1c4c1;background:#fdf6f5}
+.mg-kpi.attn strong{color:#a33a34}
+.mg-kpi.muted strong{color:#8793a2;font-size:16px}
 .mg-section-title{font-size:13px;font-weight:800;color:#102b56;margin:22px 0 10px}
 
 .mg-legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 10px;font-size:11px;color:#43536a}
@@ -34,6 +37,8 @@
 .seg-dark{fill:#23827e;background:#23827e}
 .seg-light{fill:#b9ddd9;background:#b9ddd9}
 
+/* Lets two-column panels shrink to the screen instead of stretching to the widest table inside them. */
+.admin-two-col>*{min-width:0}
 .mg-table-wrap{overflow-x:auto}
 .mg-table{width:100%;border-collapse:collapse;text-align:left;min-width:420px}
 .mg-table th{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:#8591a1;background:#f7f9fb;padding:0}

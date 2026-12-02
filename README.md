@@ -43,6 +43,7 @@ Run these files in the Supabase SQL editor, in this order:
 4. `supabase/pricing-and-analytics.sql` — price list, page counts, and server-side totals
 5. `supabase/word-documents.sql` — lets customers upload Word (.docx/.doc) as well as PDF
 6. `supabase/management-reporting.sql` — read-only reporting functions for the admin Management tab (adds functions only, safe to re-run)
+7. `supabase/management-printing.sql` — read-only printing report for the Management tab's Printing section (run after the file above; adds one function, safe to re-run)
 
 Then create the first admin:
 
@@ -109,6 +110,7 @@ stationery/
 │   ├── pricing-and-analytics.sql
 │   ├── word-documents.sql
 │   ├── management-reporting.sql
+│   ├── management-printing.sql
 │   └── seed-admin.sql
 └── windows-print-agent/     local service that sends PDFs to Windows printers
 ```

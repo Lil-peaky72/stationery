@@ -123,13 +123,43 @@ async function call(client, fn, args) {
   return data;
 }
 
-// Loads the overview, document and sales figures for a date range with the signed-in admin's session.
+// "12 minutes", "5 hours", "3 days": how long ago something happened.
+export function ageLabel(iso, now = Date.now()) {
+  const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (minutes < 60) return minutes + (minutes === 1 ? ' minute' : ' minutes');
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return hours + (hours === 1 ? ' hour' : ' hours');
+  const days = Math.round(hours / 24);
+  return days + ' days';
+}
+
+// A length of time given in hours, as people say it.
+export function durationLabel(hours) {
+  if (hours === null || hours === undefined) return 'n/a';
+  const h = Number(hours);
+  if (h < 1) return Math.round(h * 60) + ' min';
+  if (h < 48) return (Math.round(h * 10) / 10) + ' h';
+  return (Math.round((h / 24) * 10) / 10) + ' days';
+}
+
+// The printing report is a separate database function, so the other tabs keep working if it is not installed yet.
+function printingProblem(failure) {
+  const missing = failure?.code === 'PGRST202' || failure?.code === '42883' || /could not find the function/i.test(failure?.message || '');
+  return missing
+    ? 'The printing report is not installed yet. Run supabase/management-printing.sql in the Supabase SQL editor, then reload.'
+    : failure?.message || 'unknown error';
+}
+
+// Loads the overview, document, sales and printing figures for a date range with the signed-in admin's session.
 export async function loadManagement(client, range, granularity) {
   const { start, end } = rangeBounds(range.from, range.to);
-  const [overview, documents, sales] = await Promise.all([
+  const [overview, documents, sales, printing] = await Promise.all([
     call(client, 'mgmt_overview', { p_from: start, p_to: end }),
     call(client, 'mgmt_document_stats', { p_from: start, p_to: end, p_granularity: granularity }),
-    call(client, 'mgmt_sales_report', { p_from: start, p_to: end, p_granularity: granularity })
+    call(client, 'mgmt_sales_report', { p_from: start, p_to: end, p_granularity: granularity }),
+    call(client, 'mgmt_printing_report', { p_from: start, p_to: end, p_granularity: granularity })
+      .then((data) => ({ data, error: '' }))
+      .catch((failure) => ({ data: null, error: printingProblem(failure) }))
   ]);
-  return { overview, documents, sales };
+  return { overview, documents, sales, printing: printing.data, printingError: printing.error };
 }
