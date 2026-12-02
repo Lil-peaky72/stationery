@@ -7,6 +7,8 @@ import './admin.css';
 
 // Loaded only when the Management tab is opened, so the shop and the orders screen stay as light as before.
 const ManagementDashboard = lazy(() => import('./ManagementDashboard.jsx'));
+const InventoryPanel = lazy(() => import('./InventoryPanel.jsx'));
+const AuditPanel = lazy(() => import('./AuditPanel.jsx'));
 
 const AGENT_URL = 'http://127.0.0.1:4317';
 const STATUSES = ['Pending', 'Printing', 'Printed', 'Failed', 'Ready for collection', 'Completed', 'Cancelled'];
@@ -319,6 +321,8 @@ export default function Admin() {
           <button type="button" className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}>Orders &amp; printing</button>
           <button type="button" className={tab === 'analytics' ? 'active' : ''} onClick={() => setTab('analytics')}>Sales analytics</button>
           <button type="button" className={tab === 'management' ? 'active' : ''} onClick={() => setTab('management')}>Management</button>
+          <button type="button" className={tab === 'inventory' ? 'active' : ''} onClick={() => setTab('inventory')}>Inventory</button>
+          <button type="button" className={tab === 'activity' ? 'active' : ''} onClick={() => setTab('activity')}>Activity log</button>
         </nav>
 
         {tab === 'analytics' && <AdminAnalytics notify={notify} />}
@@ -326,6 +330,18 @@ export default function Admin() {
         {tab === 'management' && (
           <Suspense fallback={<p className="admin-muted">Loading management dashboard…</p>}>
             <ManagementDashboard notify={notify} />
+          </Suspense>
+        )}
+
+        {tab === 'inventory' && (
+          <Suspense fallback={<p className="admin-muted">Loading inventory…</p>}>
+            <InventoryPanel notify={notify} />
+          </Suspense>
+        )}
+
+        {tab === 'activity' && (
+          <Suspense fallback={<p className="admin-muted">Loading activity log…</p>}>
+            <AuditPanel />
           </Suspense>
         )}
 
