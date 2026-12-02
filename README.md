@@ -44,6 +44,8 @@ Run these files in the Supabase SQL editor, in this order:
 5. `supabase/word-documents.sql` — lets customers upload Word (.docx/.doc) as well as PDF
 6. `supabase/management-reporting.sql` — read-only reporting functions for the admin Management tab (adds functions only, safe to re-run)
 7. `supabase/management-printing.sql` — read-only printing report for the Management tab's Printing section (run after the file above; adds one function, safe to re-run)
+8. `supabase/inventory.sql` — optional. Adds the Inventory tab's tables (products and stock movements), a stock-recording function and a stock view. Admin-only, safe to re-run. Without it the Inventory tab shows a message asking you to run it.
+9. `supabase/audit-price-changes.sql` — optional. Records every price change (old price, new price, who, when) for the Activity log tab. Append-only, admin-read-only, safe to re-run. It cannot block a price change.
 
 Then create the first admin:
 
@@ -111,6 +113,8 @@ stationery/
 │   ├── word-documents.sql
 │   ├── management-reporting.sql
 │   ├── management-printing.sql
+│   ├── inventory.sql
+│   ├── audit-price-changes.sql
 │   └── seed-admin.sql
 └── windows-print-agent/     local service that sends PDFs to Windows printers
 ```
