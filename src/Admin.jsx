@@ -1,9 +1,12 @@
 import { isPdfPath } from './lib/documents.js';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './lib/supabase.js';
 import AdminAnalytics from './AdminAnalytics.jsx';
 import { formatTZS } from './lib/pricing.js';
 import './admin.css';
+
+// Loaded only when the Management tab is opened, so the shop and the orders screen stay as light as before.
+const ManagementDashboard = lazy(() => import('./ManagementDashboard.jsx'));
 
 const AGENT_URL = 'http://127.0.0.1:4317';
 const STATUSES = ['Pending', 'Printing', 'Printed', 'Failed', 'Ready for collection', 'Completed', 'Cancelled'];
@@ -315,9 +318,16 @@ export default function Admin() {
         <nav className="admin-tabs" aria-label="Admin sections">
           <button type="button" className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}>Orders &amp; printing</button>
           <button type="button" className={tab === 'analytics' ? 'active' : ''} onClick={() => setTab('analytics')}>Sales analytics</button>
+          <button type="button" className={tab === 'management' ? 'active' : ''} onClick={() => setTab('management')}>Management</button>
         </nav>
 
         {tab === 'analytics' && <AdminAnalytics notify={notify} />}
+
+        {tab === 'management' && (
+          <Suspense fallback={<p className="admin-muted">Loading management dashboard…</p>}>
+            <ManagementDashboard notify={notify} />
+          </Suspense>
+        )}
 
         {tab === 'orders' && <>
         <div className="admin-stats">
