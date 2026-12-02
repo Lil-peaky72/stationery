@@ -30,7 +30,7 @@ function addTable(workbook, name, columns, rows) {
 }
 
 // Builds the management workbook. `ExcelJS` is passed in so the same code runs in the browser and in tests.
-export function buildManagementWorkbook(ExcelJS, { range, granularity, overview, documents, sales, printing, orders }) {
+export function buildManagementWorkbook(ExcelJS, { range, granularity, overview, documents, sales, printing, history, orders }) {
   const { from, to } = range;
   const previous = previousRange(range);
   const workbook = new ExcelJS.Workbook();
@@ -50,7 +50,11 @@ export function buildManagementWorkbook(ExcelJS, { range, granularity, overview,
     'Order values are the totals recorded on each order. No cost data exists, so no profit is calculated.',
     'Orders are grouped by the date they were placed because no completion date is stored.'
   ];
-  if (printing) notes.push('Printing dates are the last time an order was marked Printed. Retried jobs and past failures are not recorded, only the current status.');
+  if (printing) {
+    notes.push(history
+      ? 'Printing dates are the last time an order was marked Printed. Retries and failed attempts are counted only from the day status tracking started.'
+      : 'Printing dates are the last time an order was marked Printed. Retried jobs and past failures are not recorded, only the current status.');
+  }
   notes.forEach((text, i) => {
     const cell = sheet.getCell(`A${3 + i}`);
     cell.value = text;
@@ -111,11 +115,21 @@ export function buildManagementWorkbook(ExcelJS, { range, granularity, overview,
       ['Jobs in Failed status when exported', printing.live.failed_now, '0']
     );
   }
+  if (history) {
+    extra.push(
+      ['Print attempts (tracked)', history.print_attempts, '0'],
+      ['Failed print attempts (tracked)', history.failed_attempts, '0'],
+      ['Retries after failure (tracked)', history.retries_after_failure, '0'],
+      ['Jobs that failed, then printed (tracked)', history.failed_then_printed, '0'],
+      ['Reprints (tracked)', history.reprints, '0'],
+      ['Retry tracking started', history.tracking_since ? dateKey(history.tracking_since) : 'n/a', '@']
+    );
+  }
   for (const [label, value, format] of extra) {
     const row = sheet.getRow(rowIndex++);
     row.getCell(1).value = label;
     row.getCell(1).font = { bold: true };
-    row.getCell(2).value = value === null || value === undefined ? 'n/a' : Number(value);
+    row.getCell(2).value = value === null || value === undefined ? 'n/a' : typeof value === 'string' && Number.isNaN(Number(value)) ? value : Number(value);
     row.getCell(2).numFmt = format;
     row.getCell(2).alignment = { horizontal: 'left' };
   }

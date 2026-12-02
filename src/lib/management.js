@@ -150,16 +150,34 @@ function printingProblem(failure) {
     : failure?.message || 'unknown error';
 }
 
+const isMissingFunction = (failure) =>
+  failure?.code === 'PGRST202' || failure?.code === '42883' || /could not find the function/i.test(failure?.message || '');
+
+// Retry tracking is optional: until supabase/print-status-history.sql is run, the function does not exist and
+// the Printing tab simply says retries are not recorded.
+function historyOutcome(failure) {
+  return isMissingFunction(failure)
+    ? { data: null, missing: true, error: '' }
+    : { data: null, missing: false, error: failure?.message || 'unknown error' };
+}
+
 // Loads the overview, document, sales and printing figures for a date range with the signed-in admin's session.
 export async function loadManagement(client, range, granularity) {
   const { start, end } = rangeBounds(range.from, range.to);
-  const [overview, documents, sales, printing] = await Promise.all([
+  const [overview, documents, sales, printing, history] = await Promise.all([
     call(client, 'mgmt_overview', { p_from: start, p_to: end }),
     call(client, 'mgmt_document_stats', { p_from: start, p_to: end, p_granularity: granularity }),
     call(client, 'mgmt_sales_report', { p_from: start, p_to: end, p_granularity: granularity }),
     call(client, 'mgmt_printing_report', { p_from: start, p_to: end, p_granularity: granularity })
       .then((data) => ({ data, error: '' }))
-      .catch((failure) => ({ data: null, error: printingProblem(failure) }))
+      .catch((failure) => ({ data: null, error: printingProblem(failure) })),
+    call(client, 'mgmt_print_history', { p_from: start, p_to: end })
+      .then((data) => ({ data, missing: false, error: '' }))
+      .catch(historyOutcome)
   ]);
-  return { overview, documents, sales, printing: printing.data, printingError: printing.error };
+  return {
+    overview, documents, sales,
+    printing: printing.data, printingError: printing.error,
+    history: history.data, historyMissing: history.missing, historyError: history.error
+  };
 }
