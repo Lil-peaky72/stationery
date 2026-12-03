@@ -3,6 +3,7 @@ import OrderUpdates from './OrderUpdates.jsx';
 import { supabase } from './lib/supabase.js';
 import DocumentStudio from './DocumentStudio.jsx';
 import { combineCoverAndAssignment } from './lib/pdf-combine.js';
+import { BUILT_IN_PRODUCTS, cartToOrderItems, categoriesOf, loadCatalogue, syncCart } from './lib/catalogue.js';
 import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, clampInt, formatTZS, mergePrices, priceOrder } from './lib/pricing.js';
 import { DOCUMENT_ACCEPT, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, countDocumentPages, documentExtension, isAllowedDocument, storagePathFor } from './lib/documents.js';
 import {
@@ -11,17 +12,6 @@ import {
   ShoppingBag, ShoppingCart, Sparkles, UploadCloud, X, ClipboardList
 } from 'lucide-react';
 
-const products = [
-  { id: 1, name: 'Casio FX-991MS Scientific Calculator', category: 'Study tools', price: 18000, detail: 'Standard FX-991 model', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTVOcHccq1gXnHjFfrLZckvwLm_YMbXYBPydLlav1teRQ&s=10', tag: 'Scientific calculator' },
-  { id: 2, name: 'Casio FX-991ES Plus (Green Button)', category: 'Study tools', price: 25000, detail: 'FX-991ES Plus scientific calculator', image: 'https://mykariakoo.co.tz/cdn/shop/products/s-l640_1e68bccb-37eb-4226-a844-1398c380a584.jpg?v=1608823619', tag: 'Green-button model' },
-  { id: 3, name: 'Mini Exercise Book', category: 'Books', price: 1000, detail: 'Pocket-size notebook', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ73fBr1gi_0JY3giqdbvu_ogtQdglLXdUz8HSEgo97NA&s', tag: 'Mini book' },
-  { id: 4, name: 'Exercise Book Q2', category: 'Books', price: 2500, detail: '2-quire counter book', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSonv_soEsKFj2fE89iMhN9CWOlhSaBLW8jBXkas199TQ&s', tag: '2 quire' },
-  { id: 5, name: 'Exercise Book Q3', category: 'Books', price: 3500, detail: '3-quire counter book', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-QaWdhl8RrCV5KkMyGiCcebUkpDty7nRnIjpsgkniZA&s=10', tag: '3 quire' },
-  { id: 6, name: 'Exercise Book Q4', category: 'Books', price: 4500, detail: '4-quire exercise book', image: 'https://masumin.co.tz/cdn/shop/products/fhdghfghf_1024x.png?v=1623158648', tag: '4 quire' },
-  { id: 7, name: 'Blue Ballpoint Pen', category: 'Writing', price: 200, detail: 'Everyday blue-ink pen', image: 'https://satoytrade.co.za/20773-large_default/pen-ballpoint-blue-tip-10mm-1pc-every-deli.jpg', tag: 'Everyday pen' },
-  { id: 8, name: 'Premium Black Pen', category: 'Writing', price: 500, detail: 'Black ballpoint pen', image: 'https://i3.momoshop.com.tw/1770798482/goodsimg/0009/682/104/9682104_O_m.webp', tag: 'Premium pen' },
-  { id: 9, name: 'Document File', category: 'Organisation', price: 2500, detail: 'A4 · durable cover', icon: '📁', tag: 'Stay organised' }
-];
 
 const services = [
   { icon: Printer, title: 'Document printing', type: 'Printing', text: 'Clear black & white or colour prints for notes, reports and coursework.' },
@@ -70,14 +60,28 @@ export default function App() {
   const [trackingResult, setTrackingResult] = useState(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
 
-  const categories = ['All', 'Books', 'Writing', 'Organisation', 'Study tools'];
+  const [products, setProducts] = useState(BUILT_IN_PRODUCTS);
+  const categories = useMemo(() => categoriesOf(products), [products]);
   const visibleProducts = useMemo(() => products.filter((product) => {
     const categoryMatch = activeCategory === 'All' || product.category === activeCategory;
-    const searchMatch = (product.name + product.detail).toLowerCase().includes(search.toLowerCase());
+    const searchMatch = (product.name + (product.detail || '')).toLowerCase().includes(search.toLowerCase());
     return categoryMatch && searchMatch;
-  }), [activeCategory, search]);
+  }), [products, activeCategory, search]);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  // Products, prices and photos come from the database. The bag follows any change (removed products leave it).
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = () => loadCatalogue(supabase).then(({ products: list }) => {
+      if (cancelled) return;
+      setProducts(list);
+      setCart((current) => (current.length ? syncCart(current, list) : current));
+    });
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => { cancelled = true; window.removeEventListener('focus', refresh); };
+  }, []);
+
   // Live prices come from the shop's price list; the built-in prices are used if it cannot be reached.
   useEffect(() => {
     let cancelled = false;
@@ -203,7 +207,8 @@ export default function App() {
       phone: String(fields.get('phone') || '').trim(),
       order_type: orderType,
       details: orderDetails || null,
-      items: orderType === 'Stationery purchase' ? cart : [],
+      // Only product and quantity are sent. The database looks up the real prices and works out the total.
+      items: orderType === 'Stationery purchase' ? cartToOrderItems(cart) : [],
       total_amount: orderType === 'Stationery purchase' ? cartTotal : quote.total
     };
 
@@ -233,7 +238,7 @@ export default function App() {
     setSavingOrder(false);
     if (error) {
       console.error('Order could not be saved', error);
-      flash('Could not save your order. Please try again. (' + (error.code || 'error') + ')', 7000);
+      flash(error.code === '22023' && error.message ? error.message : 'Could not save your order. Please try again. (' + (error.code || 'error') + ')', 7000);
       return;
     }
     setLastOrderReference(reference);
@@ -368,7 +373,7 @@ export default function App() {
               ))}
               {visibleProducts.length === 0 && <div className="empty-state">No items match your search. Try another name or category.</div>}
             </div>
-            <p className="price-note">Sample catalogue and prices for the prototype. Final prices and availability will be configured by the shop administrator.</p>
+            <p className="price-note">Prices are set by the shop and confirmed when your order is received.</p>
           </div>
         </section>
 

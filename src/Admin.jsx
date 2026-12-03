@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase.js';
 import AdminAnalytics from './AdminAnalytics.jsx';
 import PushNotifications from './PushNotifications.jsx';
 import { formatTZS } from './lib/pricing.js';
+import { findDuplicates, isCancellable } from './lib/duplicates.js';
 import './admin.css';
 
 // Loaded only when the Management tab is opened, so the shop and the orders screen stay as light as before.
@@ -115,6 +116,8 @@ export default function Admin() {
     return () => { cancelled = true; };
   }, [userId, loadOrders, notify]);
 
+  const duplicates = useMemo(() => findDuplicates(orders), [orders]);
+  const duplicateCount = [...duplicates.values()].filter((d) => d.role === 'later').length;
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return orders.filter((order) => {
@@ -177,6 +180,12 @@ export default function Admin() {
     if (error) { notify('Status update failed: ' + error.message); return false; }
     patchOrder(id, { status });
     return true;
+  }
+
+  async function cancelDuplicate(order) {
+    const info = duplicates.get(order.id);
+    if (!window.confirm('Cancel ' + order.reference + (info ? ' as a duplicate of ' + info.other : '') + '? It will leave the printing queue and no longer count as a sale. The other order is not changed.')) return;
+    if (await setStatus(order.id, 'Cancelled')) notify(order.reference + ' cancelled' + (info ? ' (duplicate of ' + info.other + ')' : '') + '.');
   }
 
   async function viewPdf(order) {
@@ -247,7 +256,9 @@ export default function Admin() {
       : pending;
     if (!batch.length) { notify('No pending PDF jobs to print.'); return; }
     if (!printer) { notify('Choose a printer first.'); return; }
-    if (!window.confirm('Send ' + batch.length + ' PDF job(s) to ' + printer + '?')) return;
+    const dupes = batch.filter((order) => duplicates.has(order.id)).length;
+    const warning = dupes ? '\n\nWarning: ' + dupes + ' of these look like possible duplicates. Cancel the extra copy first if it is a mistake.' : '';
+    if (!window.confirm('Send ' + batch.length + ' PDF job(s) to ' + printer + '?' + warning)) return;
 
     setBusy(true);
     let printed = 0;
@@ -408,6 +419,7 @@ export default function Admin() {
             </div>
           </div>
 
+          {duplicateCount > 0 && <p className="admin-dupe-banner" role="status">{duplicateCount === 1 ? '1 order looks' : duplicateCount + ' orders look'} like a duplicate (same person, same request, placed within 10 minutes). Check the highlighted orders before printing.</p>}
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
@@ -457,6 +469,12 @@ export default function Admin() {
                       >
                         {STATUSES.map((status) => <option key={status}>{status}</option>)}
                       </select>
+                      {duplicates.get(order.id) && (
+                        <span className="admin-dupe">
+                          {duplicates.get(order.id).role === 'later' ? 'Possible duplicate of ' : 'May have a duplicate: '}{duplicates.get(order.id).other}
+                          {duplicates.get(order.id).role === 'later' && isCancellable(order) && <button type="button" className="admin-link" disabled={busy} onClick={() => cancelDuplicate(order)}>Cancel duplicate</button>}
+                        </span>
+                      )}
                     </td>
                     <td>
                       {isPdfPath(order.file_path) && PRINTABLE_STATUSES.includes(order.status)
