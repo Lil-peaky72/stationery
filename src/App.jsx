@@ -168,6 +168,7 @@ export default function App() {
     })) : [];
     const orderDetails = [
       String(fields.get('details') || '').trim(),
+      orderType === 'Printing' ? (submissionMode === 'cover_and_assignment' ? 'DOCUMENT MODE: Generated UDOM cover + PDF assignment (combined PDF)' : 'DOCUMENT MODE: Complete uploaded document (unchanged)') : '',
       customerType === 'Group'
         ? `GROUP ORDER (${groupMembers.length} MEMBERS)\n${groupMembers.map((m, i) => `${i + 1}. ${m.full_name} | ${m.registration_number} | ${m.phone}`).join('\n')}`
         : 'INDIVIDUAL ORDER'
