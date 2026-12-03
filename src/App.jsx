@@ -11,12 +11,15 @@ import {
 } from 'lucide-react';
 
 const products = [
-  { id: 1, name: 'A4 Exercise Book', category: 'Books', price: 3500, detail: '96 pages · ruled', icon: '📓', tag: 'Student pick' },
-  { id: 2, name: 'Blue Ballpoint Pens', category: 'Writing', price: 1500, detail: 'Pack of 5 · smooth ink', icon: '🖊️', tag: 'Everyday essential' },
-  { id: 3, name: 'Document File', category: 'Organisation', price: 2500, detail: 'A4 · durable cover', icon: '📁', tag: 'Stay organised' },
-  { id: 4, name: 'Sticky Notes', category: 'Organisation', price: 3000, detail: 'Assorted colours', icon: '🗒️', tag: 'Study smarter' },
-  { id: 5, name: 'Scientific Calculator', category: 'Study tools', price: 18000, detail: 'Student calculator', icon: '🧮', tag: 'Study tool' },
-  { id: 6, name: 'Highlighter Set', category: 'Writing', price: 4500, detail: 'Set of 4 colours', icon: '🖍️', tag: 'Colour code notes' }
+  { id: 1, name: 'Casio FX-991MS Scientific Calculator', category: 'Study tools', price: 18000, detail: 'Standard FX-991 model', image: 'https://down-th.img.susercontent.com/file/th-11134207-7r98o-lzbrxs064jgh3b', tag: 'Scientific calculator' },
+  { id: 2, name: 'Casio FX-991ES Plus (Green Button)', category: 'Study tools', price: 25000, detail: 'FX-991ES Plus scientific calculator', image: 'https://images-cdn.ubuy.com.ph/6615132a4d7afa243477f760-casio-fx-991es-plus-2nd-edition.jpg', tag: 'Green-button model' },
+  { id: 3, name: 'Mini Exercise Book', category: 'Books', price: 1000, detail: 'Pocket-size notebook', image: 'https://www.dollartree.com/ccstore/v1/images/?height=940&source=%2Ffile%2Fv1470083450914110453%2Fproducts%2F176733.jpg&width=940', tag: 'Mini book' },
+  { id: 4, name: 'Exercise Book Q2', category: 'Books', price: 2500, detail: '2-quire counter book', image: 'https://jumlatraders.co.tz/wp-content/uploads/2023/07/Untitled-design-52.png', tag: '2 quire' },
+  { id: 5, name: 'Exercise Book Q3', category: 'Books', price: 3500, detail: '3-quire counter book', image: 'https://superstore.co.tz/wp-content/uploads/2024/06/IMG-7000-scaled.jpg', tag: '3 quire' },
+  { id: 6, name: 'Exercise Book Q4', category: 'Books', price: 4500, detail: '4-quire exercise book', image: 'https://masumin.co.tz/cdn/shop/products/fhdghfghf_1024x.png?v=1623158648', tag: '4 quire' },
+  { id: 7, name: 'Blue Ballpoint Pen', category: 'Writing', price: 200, detail: 'Everyday blue-ink pen', image: 'https://satoytrade.co.za/20773-large_default/pen-ballpoint-blue-tip-10mm-1pc-every-deli.jpg', tag: 'Everyday pen' },
+  { id: 8, name: 'Premium Black Pen', category: 'Writing', price: 500, detail: 'Black ballpoint pen', image: 'https://i3.momoshop.com.tw/1770798482/goodsimg/0009/682/104/9682104_O_m.webp', tag: 'Premium pen' },
+  { id: 9, name: 'Document File', category: 'Organisation', price: 2500, detail: 'A4 · durable cover', icon: '📁', tag: 'Stay organised' }
 ];
 
 const services = [
@@ -356,7 +359,7 @@ export default function App() {
             <div className="product-grid">
               {visibleProducts.map((product) => (
                 <article className="product-card" key={product.id}>
-                  <div className={'product-art art-' + product.id}><span className="product-emoji">{product.icon}</span><span className="product-tag">{product.tag}</span></div>
+                  <div className={'product-art art-' + product.id}>{product.image ? <img className="product-image" src={product.image} alt={product.name} loading="lazy" /> : <span className="product-emoji">{product.icon}</span>}<span className="product-tag">{product.tag}</span></div>
                   <div className="product-info"><div><h3>{product.name}</h3><p>{product.detail}</p></div><div className="product-buy"><b>{money(product.price)}</b><button aria-label={'Add ' + product.name + ' to bag'} onClick={() => addToCart(product)}><Plus size={18} /></button></div></div>
                 </article>
               ))}
