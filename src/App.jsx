@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 
 const products = [
-  { id: 1, name: 'Casio FX-991MS Scientific Calculator', category: 'Study tools', price: 18000, detail: 'Standard FX-991 model', image: 'https://down-th.img.susercontent.com/file/th-11134207-7r98o-lzbrxs064jgh3b', tag: 'Scientific calculator' },
-  { id: 2, name: 'Casio FX-991ES Plus (Green Button)', category: 'Study tools', price: 25000, detail: 'FX-991ES Plus scientific calculator', image: 'https://images-cdn.ubuy.com.ph/6615132a4d7afa243477f760-casio-fx-991es-plus-2nd-edition.jpg', tag: 'Green-button model' },
+  { id: 1, name: 'Casio FX-991MS Scientific Calculator', category: 'Study tools', price: 18000, detail: 'Standard FX-991 model', image: 'https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcRmo4joW-p5PpwBPJevIqsoyQUYMvR21bpH8IvoMS3lBGqOvt27Ik8c_aApn1mQTRNr8AT8orkqiJ1flS01LeFpqY1L2W_YI4fRTymGpdlYr6cJAFwnUGpoXchK8ZmR84MAhM38U_k&usqp=CAc', tag: 'Scientific calculator' },
+  { id: 2, name: 'Casio FX-991ES Plus (Green Button)', category: 'Study tools', price: 25000, detail: 'FX-991ES Plus scientific calculator', image: 'https://mykariakoo.co.tz/cdn/shop/products/s-l640_1e68bccb-37eb-4226-a844-1398c380a584.jpg?v=1608823619', tag: 'Green-button model' },
   { id: 3, name: 'Mini Exercise Book', category: 'Books', price: 1000, detail: 'Pocket-size notebook', image: 'https://www.dollartree.com/ccstore/v1/images/?height=940&source=%2Ffile%2Fv1470083450914110453%2Fproducts%2F176733.jpg&width=940', tag: 'Mini book' },
   { id: 4, name: 'Exercise Book Q2', category: 'Books', price: 2500, detail: '2-quire counter book', image: 'https://jumlatraders.co.tz/wp-content/uploads/2023/07/Untitled-design-52.png', tag: '2 quire' },
   { id: 5, name: 'Exercise Book Q3', category: 'Books', price: 3500, detail: '3-quire counter book', image: 'https://superstore.co.tz/wp-content/uploads/2024/06/IMG-7000-scaled.jpg', tag: '3 quire' },
