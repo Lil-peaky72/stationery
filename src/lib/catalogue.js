@@ -31,14 +31,15 @@ export function rowToProduct(row) {
   };
 }
 
-// Returns { products, fromDatabase }. Falls back to the built-in list on any problem or an empty catalogue.
+// Returns { products, ok }. On any problem or an empty catalogue it returns ok:false, so the shop can say so
+// and offer a retry instead of showing prices that may be out of date.
 export async function loadCatalogue(client) {
   try {
     const { data, error } = await client.from('stationery_products').select(SHOP_COLUMNS).eq('active', true).order('sort_order', { ascending: true }).order('name', { ascending: true });
-    if (error || !Array.isArray(data) || data.length === 0) return { products: BUILT_IN_PRODUCTS, fromDatabase: false };
-    return { products: data.map(rowToProduct), fromDatabase: true };
+    if (error || !Array.isArray(data) || data.length === 0) return { products: [], ok: false };
+    return { products: data.map(rowToProduct), ok: true };
   } catch {
-    return { products: BUILT_IN_PRODUCTS, fromDatabase: false };
+    return { products: [], ok: false };
   }
 }
 

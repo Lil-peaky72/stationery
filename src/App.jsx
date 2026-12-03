@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import OrderUpdates from './OrderUpdates.jsx';
 import { supabase } from './lib/supabase.js';
 import DocumentStudio from './DocumentStudio.jsx';
 import { combineCoverAndAssignment } from './lib/pdf-combine.js';
-import { BUILT_IN_PRODUCTS, cartToOrderItems, categoriesOf, loadCatalogue, syncCart } from './lib/catalogue.js';
+import { cartToOrderItems, categoriesOf, loadCatalogue, syncCart } from './lib/catalogue.js';
 import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, clampInt, formatTZS, mergePrices, priceOrder } from './lib/pricing.js';
 import { DOCUMENT_ACCEPT, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, countDocumentPages, documentExtension, isAllowedDocument, storagePathFor } from './lib/documents.js';
 import {
@@ -60,7 +60,8 @@ export default function App() {
   const [trackingResult, setTrackingResult] = useState(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
 
-  const [products, setProducts] = useState(BUILT_IN_PRODUCTS);
+  const [products, setProducts] = useState([]);
+  const [catalogueStatus, setCatalogueStatus] = useState('loading'); // loading | ready | error
   const categories = useMemo(() => categoriesOf(products), [products]);
   const visibleProducts = useMemo(() => products.filter((product) => {
     const categoryMatch = activeCategory === 'All' || product.category === activeCategory;
@@ -70,17 +71,21 @@ export default function App() {
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   // Products, prices and photos come from the database. The bag follows any change (removed products leave it).
+  const catalogueCancelled = useRef(false);
+  const refreshCatalogue = useCallback(() => loadCatalogue(supabase).then(({ products: list, ok }) => {
+    if (catalogueCancelled.current) return;
+    if (!ok) { setCatalogueStatus((current) => (current === 'ready' ? current : 'error')); return; } // keep the last good list on a failed refresh
+    setProducts(list);
+    setCatalogueStatus('ready');
+    setCart((current) => (current.length ? syncCart(current, list) : current));
+  }), []);
+  const retryCatalogue = () => { setCatalogueStatus('loading'); refreshCatalogue(); };
   useEffect(() => {
-    let cancelled = false;
-    const refresh = () => loadCatalogue(supabase).then(({ products: list }) => {
-      if (cancelled) return;
-      setProducts(list);
-      setCart((current) => (current.length ? syncCart(current, list) : current));
-    });
-    refresh();
-    window.addEventListener('focus', refresh);
-    return () => { cancelled = true; window.removeEventListener('focus', refresh); };
-  }, []);
+    catalogueCancelled.current = false;
+    refreshCatalogue();
+    window.addEventListener('focus', refreshCatalogue);
+    return () => { catalogueCancelled.current = true; window.removeEventListener('focus', refreshCatalogue); };
+  }, [refreshCatalogue]);
 
   // Live prices come from the shop's price list; the built-in prices are used if it cannot be reached.
   useEffect(() => {
@@ -364,14 +369,16 @@ export default function App() {
               </div>
               <label className="search-field"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find an item..." /></label>
             </div>
+            {catalogueStatus === 'error' && <div className="empty-state" role="alert">We could not load the product list, so prices are not shown. <button type="button" className="category active" onClick={retryCatalogue}>Try again</button></div>}
+            {catalogueStatus === 'loading' && <div className="empty-state" role="status">Loading products…</div>}
             <div className="product-grid">
-              {visibleProducts.map((product) => (
+              {catalogueStatus === 'ready' && visibleProducts.map((product) => (
                 <article className="product-card" key={product.id}>
                   <div className={'product-art art-' + product.id}>{product.image ? <img className="product-image" src={product.image} alt={product.name} loading="lazy" /> : <span className="product-emoji">{product.icon}</span>}<span className="product-tag">{product.tag}</span></div>
                   <div className="product-info"><div><h3>{product.name}</h3><p>{product.detail}</p></div><div className="product-buy"><b>{money(product.price)}</b><button aria-label={'Add ' + product.name + ' to bag'} onClick={() => addToCart(product)}><Plus size={18} /></button></div></div>
                 </article>
               ))}
-              {visibleProducts.length === 0 && <div className="empty-state">No items match your search. Try another name or category.</div>}
+              {catalogueStatus === 'ready' && visibleProducts.length === 0 && <div className="empty-state">No items match your search. Try another name or category.</div>}
             </div>
             <p className="price-note">Prices are set by the shop and confirmed when your order is received.</p>
           </div>
