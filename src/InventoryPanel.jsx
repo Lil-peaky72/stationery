@@ -5,7 +5,7 @@ import { dateKey, presetRange, rangeBounds, timeOfDay, todayKey } from './lib/an
 import {
   ADD_REASONS, REMOVE_REASONS, STATUS_FILTERS, STATUS_LABELS, createProduct, describeError, emptyProductForm,
   filterProducts, kindLabel, loadAllMovements, loadMovements, loadStock, needsAttention, productToForm,
-  recordStock, summarizeStock, updateProduct, validateProduct, validateStockChange
+  hasShopFields, recordStock, summarizeStock, updateProduct, validateProduct, validateStockChange
 } from './lib/inventory.js';
 import './inventory.css';
 
@@ -26,7 +26,7 @@ function Field({ id, label, error, hint, children }) {
   );
 }
 
-function ProductForm({ product, onSave, onCancel }) {
+function ProductForm({ product, shop, onSave, onCancel }) {
   const creating = !product;
   const [form, setForm] = useState(() => (product ? productToForm(product) : emptyProductForm()));
   const [errors, setErrors] = useState({});
@@ -39,7 +39,7 @@ function ProductForm({ product, onSave, onCancel }) {
 
   async function submit(event) {
     event.preventDefault();
-    const { errors: found, value } = validateProduct(form, { creating });
+    const { errors: found, value } = validateProduct(form, { creating, shop });
     setErrors(found);
     setFailure('');
     if (!value) return;
@@ -58,11 +58,23 @@ function ProductForm({ product, onSave, onCancel }) {
         <Field id="iv-unit" label="Unit" error={errors.unit} hint="For example piece, pack or ream."><input type="text" autoComplete="off" maxLength={20} {...props('unit')} /></Field>
         <Field id="iv-price" label="Selling price (TZS)" error={errors.price}><input type="text" inputMode="numeric" autoComplete="off" placeholder="0" {...props('price')} /></Field>
         <Field id="iv-lowStock" label="Low stock warning at" error={errors.lowStock} hint="Warn when this many or fewer are left. 0 switches the warning off."><input type="text" inputMode="numeric" autoComplete="off" {...props('lowStock')} /></Field>
+        {shop && (
+          <>
+            <Field id="iv-imageUrl" label="Picture link" error={errors.imageUrl} hint="Shown in the shop. Paste a full link starting with https://"><input type="text" inputMode="url" autoComplete="off" maxLength={600} placeholder="https://" {...props('imageUrl')} /></Field>
+            <Field id="iv-detail" label="Short description" error={errors.detail} hint="One line under the name in the shop."><input type="text" autoComplete="off" maxLength={200} {...props('detail')} /></Field>
+            <Field id="iv-tag" label="Label on the picture" error={errors.tag} hint="For example Mini book. Optional."><input type="text" autoComplete="off" maxLength={40} {...props('tag')} /></Field>
+            <Field id="iv-sortOrder" label="Order in the shop" error={errors.sortOrder} hint="Lower numbers show first."><input type="text" inputMode="numeric" autoComplete="off" {...props('sortOrder')} /></Field>
+            <div className="iv-field iv-check">
+              <label><input type="checkbox" checked={form.trackStock} onChange={set('trackStock')} /> Count stock for this product</label>
+              <small>Switch on to get low and out-of-stock warnings. Orders still do not change stock automatically.</small>
+            </div>
+          </>
+        )}
         {creating && <Field id="iv-openingQty" label="Opening stock" error={errors.openingQty} hint="How many you have now. Optional."><input type="text" inputMode="numeric" autoComplete="off" placeholder="0" {...props('openingQty')} /></Field>}
         {!creating && (
           <div className="iv-field iv-check">
             <label><input type="checkbox" checked={form.active} onChange={set('active')} /> Active</label>
-            <small>Inactive products are hidden from the list and raise no warnings. Their history is kept.</small>
+            <small>{shop ? 'Inactive products disappear from the shop and cannot be ordered. Past orders and stock history are kept.' : 'Inactive products are hidden from the list and raise no warnings. Their history is kept.'}</small>
           </div>
         )}
         {failure && <p className="iv-banner iv-bad" role="alert">{failure}</p>}
@@ -316,6 +328,7 @@ export default function InventoryPanel({ notify }) {
   useEffect(() => { refreshStock(); }, [refreshStock]);
   useEffect(() => { if (load.state === 'ready') refreshMoves(); }, [load.state, refreshMoves]);
 
+  const shopFields = useMemo(() => hasShopFields(products), [products]);
   const summary = useMemo(() => summarizeStock(products), [products]);
   const attention = useMemo(() => needsAttention(products), [products]);
   const visible = useMemo(() => sortRows(filterProducts(products, { search, status }), sort), [products, search, status, sort]);
@@ -401,8 +414,8 @@ export default function InventoryPanel({ notify }) {
         )}
       </section>
 
-      {panel?.type === 'add' && <ProductForm key="add" onSave={saveProduct} onCancel={() => setPanel(null)} />}
-      {panel?.type === 'edit' && <ProductForm key={'edit' + panel.product.id} product={panel.product} onSave={saveProduct} onCancel={() => setPanel(null)} />}
+      {panel?.type === 'add' && <ProductForm key="add" shop={shopFields} onSave={saveProduct} onCancel={() => setPanel(null)} />}
+      {panel?.type === 'edit' && <ProductForm key={'edit' + panel.product.id} shop={shopFields} product={panel.product} onSave={saveProduct} onCancel={() => setPanel(null)} />}
       {panel?.type === 'stock' && <StockForm key={'stock' + panel.product.id + panel.direction} product={panel.product} initialDirection={panel.direction} onSave={saveStock} onCancel={() => setPanel(null)} />}
 
       <section className="admin-panel">
