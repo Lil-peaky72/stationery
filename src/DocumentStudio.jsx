@@ -47,7 +47,16 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
       center('THE UNIVERSITY OF DODOMA', 790, 18, bold);
       center('OFFICIAL STUDENT ASSIGNMENT COVER PAGE', 765, 10, regular);
       page.drawLine({ start: { x: 55, y: 748 }, end: { x: 540, y: 748 }, thickness: 1, color: ink });
-      try {\n        const logoResponse = await fetch('https://journals.udom.ac.tz/public/site/logo_udom.png');\n        if (logoResponse.ok) {\n          const logo = await pdf.embedPng(await logoResponse.arrayBuffer());\n          page.drawImage(logo, { x: 247, y: 638, width: 100, height: 100 });\n        }\n      } catch (logoError) { console.warn('UDOM logo could not be embedded in the generated PDF', logoError); }\n      let y = 610;
+      try {
+        const logoResponse = await fetch('https://journals.udom.ac.tz/public/site/logo_udom.png');
+        if (logoResponse.ok) {
+          const logo = await pdf.embedPng(await logoResponse.arrayBuffer());
+          page.drawImage(logo, { x: 247, y: 638, width: 100, height: 100 });
+        }
+      } catch (logoError) {
+        console.warn('UDOM logo could not be embedded in the generated PDF', logoError);
+      }
+      let y = 610;
       const line = (label, value) => {
         page.drawText(label, { x: 65, y, size: 10, font: bold, color: ink });
         page.drawText(String(value || '____________________________').slice(0, 75), { x: 205, y, size: 10, font: regular, color: ink });
