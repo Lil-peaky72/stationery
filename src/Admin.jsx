@@ -1,10 +1,15 @@
 import { isPdfPath } from './lib/documents.js';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './lib/supabase.js';
 import AdminAnalytics from './AdminAnalytics.jsx';
 import PushNotifications from './PushNotifications.jsx';
 import { formatTZS } from './lib/pricing.js';
 import './admin.css';
+
+// Loaded only when the Management tab is opened, so the shop and the orders screen stay as light as before.
+const ManagementDashboard = lazy(() => import('./ManagementDashboard.jsx'));
+const InventoryPanel = lazy(() => import('./InventoryPanel.jsx'));
+const AuditPanel = lazy(() => import('./AuditPanel.jsx'));
 
 const AGENT_URL = 'http://127.0.0.1:4317';
 const STATUSES = ['Pending', 'Printing', 'Printed', 'Failed', 'Ready for collection', 'Completed', 'Cancelled'];
@@ -42,6 +47,7 @@ export default function Admin() {
   const [signingIn, setSigningIn] = useState(false);
 
   const [orders, setOrders] = useState([]);
+  const [documentCounts, setDocumentCounts] = useState({ pending: 0, all: 0, orders: 0 });
   const [selected, setSelected] = useState([]);
   const [tab, setTab] = useState('orders');
   const [filter, setFilter] = useState('Pending');
@@ -68,13 +74,28 @@ export default function Admin() {
   }, []);
 
   const loadOrders = useCallback(async () => {
-    const { data, error } = await supabase
-      .from('orders')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(250);
-    if (error) notify('Could not load orders: ' + error.message);
-    else setOrders(data || []);
+    const [ordersResult, pendingDocumentsResult, allDocumentsResult, allOrdersResult] = await Promise.all([
+      supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(250),
+      supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'Pending').not('file_path', 'is', null),
+      supabase.from('orders').select('id', { count: 'exact', head: true }).or('file_path.not.is.null,file_deleted_at.not.is.null'),
+      supabase.from('orders').select('id', { count: 'exact', head: true })
+    ]);
+
+    if (ordersResult.error) {
+      notify('Could not load orders: ' + ordersResult.error.message);
+      return;
+    }
+    const countError = pendingDocumentsResult.error || allDocumentsResult.error || allOrdersResult.error;
+    if (countError) {
+      notify('Could not load document totals: ' + countError.message);
+      return;
+    }
+    setOrders(ordersResult.data || []);
+    setDocumentCounts({
+      pending: pendingDocumentsResult.count || 0,
+      all: allDocumentsResult.count || 0,
+      orders: allOrdersResult.count || 0
+    });
   }, [notify]);
 
   // Only accounts on the admin allowlist get past this point.
@@ -101,6 +122,10 @@ export default function Admin() {
     });
   }, [orders, filter, query]);
 
+  // Count every uploaded document type (PDF and Word), including records whose files
+  // were automatically deleted after 48 hours. Keep the PDF-only queue for printing.
+  const allDocuments = orders.filter((order) => Boolean(order.file_path || order.file_deleted_at));
+  const pendingDocuments = orders.filter((order) => order.status === 'Pending' && Boolean(order.file_path));
   const pending = orders.filter((order) => order.status === 'Pending' && isPdfPath(order.file_path));
   const printerOptions = printerList.filter((item) => {
     const isUsb = /^USB/i.test(item.port || '');
@@ -296,15 +321,38 @@ export default function Admin() {
         <nav className="admin-tabs" aria-label="Admin sections">
           <button type="button" className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}>Orders &amp; printing</button>
           <button type="button" className={tab === 'analytics' ? 'active' : ''} onClick={() => setTab('analytics')}>Sales analytics</button>
+          <button type="button" className={tab === 'management' ? 'active' : ''} onClick={() => setTab('management')}>Management</button>
+          <button type="button" className={tab === 'inventory' ? 'active' : ''} onClick={() => setTab('inventory')}>Inventory</button>
+          <button type="button" className={tab === 'activity' ? 'active' : ''} onClick={() => setTab('activity')}>Activity log</button>
         </nav>
 
         {tab === 'orders' && <PushNotifications notify={notify} />}
         {tab === 'analytics' && <AdminAnalytics notify={notify} />}
 
+        {tab === 'management' && (
+          <Suspense fallback={<p className="admin-muted">Loading management dashboard…</p>}>
+            <ManagementDashboard notify={notify} />
+          </Suspense>
+        )}
+
+        {tab === 'inventory' && (
+          <Suspense fallback={<p className="admin-muted">Loading inventory…</p>}>
+            <InventoryPanel notify={notify} />
+          </Suspense>
+        )}
+
+        {tab === 'activity' && (
+          <Suspense fallback={<p className="admin-muted">Loading activity log…</p>}>
+            <AuditPanel />
+          </Suspense>
+        )}
+
         {tab === 'orders' && <>
         <div className="admin-stats">
-          <div><small>Pending PDF jobs</small><strong>{pending.length}</strong></div>
-          <div><small>All orders</small><strong>{orders.length}</strong></div>
+          <div><small>Pending documents</small><strong>{documentCounts.pending}</strong></div>
+          <div><small>All documents (PDF + Word)</small><strong>{documentCounts.all}</strong></div>
+          <div><small>PDF jobs ready to print</small><strong>{pending.length}</strong></div>
+          <div><small>All orders</small><strong>{documentCounts.orders}</strong></div>
           <div><small>Printed</small><strong>{orders.filter((order) => order.status === 'Printed').length}</strong></div>
           <div><small>Failed</small><strong>{orders.filter((order) => order.status === 'Failed').length}</strong></div>
         </div>

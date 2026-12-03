@@ -1,0 +1,9 @@
+.au-types{margin:14px 0}
+.au-list{list-style:none;margin:14px 0 0;padding:0}
+.au-item{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid #edf0f4}
+.au-dot{flex:0 0 10px;height:10px;border-radius:50%;margin-top:5px;background:#8793a2}
+.au-dot.price{background:#23827e}.au-dot.stock{background:#c58a1c}.au-dot.order{background:#102b56}
+.au-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#43536a;overflow-wrap:anywhere}
+.au-main strong{color:#18375f}
+.au-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:10px;color:#8793a2;white-space:nowrap}
+@media(max-width:520px){.au-item{flex-wrap:wrap}.au-meta{flex-direction:row;gap:10px;align-items:flex-start;margin-left:22px;flex-basis:100%}}

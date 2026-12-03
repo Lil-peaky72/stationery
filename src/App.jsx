@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from './lib/supabase.js';
 import DocumentStudio from './DocumentStudio.jsx';
+import { combineCoverAndAssignment } from './lib/pdf-combine.js';
 import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, clampInt, formatTZS, mergePrices, priceOrder } from './lib/pricing.js';
 import { DOCUMENT_ACCEPT, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, countDocumentPages, documentExtension, isAllowedDocument, storagePathFor } from './lib/documents.js';
 import {
@@ -10,12 +11,15 @@ import {
 } from 'lucide-react';
 
 const products = [
-  { id: 1, name: 'A4 Exercise Book', category: 'Books', price: 3500, detail: '96 pages · ruled', icon: '📓', tag: 'Student pick' },
-  { id: 2, name: 'Blue Ballpoint Pens', category: 'Writing', price: 1500, detail: 'Pack of 5 · smooth ink', icon: '🖊️', tag: 'Everyday essential' },
-  { id: 3, name: 'Document File', category: 'Organisation', price: 2500, detail: 'A4 · durable cover', icon: '📁', tag: 'Stay organised' },
-  { id: 4, name: 'Sticky Notes', category: 'Organisation', price: 3000, detail: 'Assorted colours', icon: '🗒️', tag: 'Study smarter' },
-  { id: 5, name: 'Scientific Calculator', category: 'Study tools', price: 18000, detail: 'Student calculator', icon: '🧮', tag: 'Study tool' },
-  { id: 6, name: 'Highlighter Set', category: 'Writing', price: 4500, detail: 'Set of 4 colours', icon: '🖍️', tag: 'Colour code notes' }
+  { id: 1, name: 'Casio FX-991MS Scientific Calculator', category: 'Study tools', price: 18000, detail: 'Standard FX-991 model', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTVOcHccq1gXnHjFfrLZckvwLm_YMbXYBPydLlav1teRQ&s=10', tag: 'Scientific calculator' },
+  { id: 2, name: 'Casio FX-991ES Plus (Green Button)', category: 'Study tools', price: 25000, detail: 'FX-991ES Plus scientific calculator', image: 'https://mykariakoo.co.tz/cdn/shop/products/s-l640_1e68bccb-37eb-4226-a844-1398c380a584.jpg?v=1608823619', tag: 'Green-button model' },
+  { id: 3, name: 'Mini Exercise Book', category: 'Books', price: 1000, detail: 'Pocket-size notebook', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ73fBr1gi_0JY3giqdbvu_ogtQdglLXdUz8HSEgo97NA&s', tag: 'Mini book' },
+  { id: 4, name: 'Exercise Book Q2', category: 'Books', price: 2500, detail: '2-quire counter book', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSonv_soEsKFj2fE89iMhN9CWOlhSaBLW8jBXkas199TQ&s', tag: '2 quire' },
+  { id: 5, name: 'Exercise Book Q3', category: 'Books', price: 3500, detail: '3-quire counter book', image: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-QaWdhl8RrCV5KkMyGiCcebUkpDty7nRnIjpsgkniZA&s=10', tag: '3 quire' },
+  { id: 6, name: 'Exercise Book Q4', category: 'Books', price: 4500, detail: '4-quire exercise book', image: 'https://masumin.co.tz/cdn/shop/products/fhdghfghf_1024x.png?v=1623158648', tag: '4 quire' },
+  { id: 7, name: 'Blue Ballpoint Pen', category: 'Writing', price: 200, detail: 'Everyday blue-ink pen', image: 'https://satoytrade.co.za/20773-large_default/pen-ballpoint-blue-tip-10mm-1pc-every-deli.jpg', tag: 'Everyday pen' },
+  { id: 8, name: 'Premium Black Pen', category: 'Writing', price: 500, detail: 'Black ballpoint pen', image: 'https://i3.momoshop.com.tw/1770798482/goodsimg/0009/682/104/9682104_O_m.webp', tag: 'Premium pen' },
+  { id: 9, name: 'Document File', category: 'Organisation', price: 2500, detail: 'A4 · durable cover', icon: '📁', tag: 'Stay organised' }
 ];
 
 const services = [
@@ -45,6 +49,8 @@ export default function App() {
   const [modal, setModal] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [orderType, setOrderType] = useState('Printing');
+  const [submissionMode, setSubmissionMode] = useState('complete_document');
+  const [generatedCover, setGeneratedCover] = useState(null);
   const [customerType, setCustomerType] = useState('Individual');
   const [prices, setPrices] = useState(DEFAULT_PRICES);
   const [pages, setPages] = useState('');
@@ -79,7 +85,8 @@ export default function App() {
     return () => { cancelled = true; };
   }, []);
 
-  const quote = priceOrder({ orderType, pages, copies, colourMode, addBinding }, prices);
+  const billablePages = orderType === 'Printing' && submissionMode === 'cover_and_assignment' && pages ? String(Number(pages) + 1) : pages;
+  const quote = priceOrder({ orderType, pages: billablePages, copies, colourMode, addBinding }, prices);
 
   async function onDocumentChange(event) {
     const file = event.target.files?.[0];
@@ -134,12 +141,19 @@ export default function App() {
     // Hidden field that real customers never see; simple bots tend to fill it in.
     if (fields.get('contact_fax_hp')) return;
 
-    const documentFile = fields.get('document_file');
-    const hasFile = orderType !== 'Stationery purchase' && documentFile instanceof File && documentFile.size > 0;
+    const uploadedFile = fields.get('document_file');
+    let documentFile = uploadedFile instanceof File && uploadedFile.size > 0 ? uploadedFile : null;
+    const hasFile = orderType !== 'Stationery purchase' && Boolean(documentFile);
 
     if (orderType === 'Printing' && !hasFile) {
-      flash('Please attach the document you want printed (PDF or Word).');
+      flash('Please attach the document you want printed.');
       return;
+    }
+    if (orderType === 'Printing' && submissionMode === 'cover_and_assignment') {
+      if (!generatedCover) { flash('First create your cover page using the Document Workspace button above.'); return; }
+      if (!documentFile || !/\.pdf$/i.test(documentFile.name)) { flash('Cover-page mode currently requires a PDF assignment.'); return; }
+      try { documentFile = await combineCoverAndAssignment(generatedCover, documentFile); }
+      catch (error) { console.error('PDF combination failed', error); flash('Could not combine the cover and assignment. Please check that the PDF is not damaged or password-protected.'); return; }
     }
     if (orderType !== 'Stationery purchase' && !quote.ready) {
       flash('Please enter the number of pages so we can work out your cost.');
@@ -157,6 +171,7 @@ export default function App() {
     })) : [];
     const orderDetails = [
       String(fields.get('details') || '').trim(),
+      orderType === 'Printing' ? (submissionMode === 'cover_and_assignment' ? 'DOCUMENT MODE: Generated UDOM cover + PDF assignment (combined PDF)' : 'DOCUMENT MODE: Complete uploaded document (unchanged)') : '',
       customerType === 'Group'
         ? `GROUP ORDER (${groupMembers.length} MEMBERS)\n${groupMembers.map((m, i) => `${i + 1}. ${m.full_name} | ${m.registration_number} | ${m.phone}`).join('\n')}`
         : 'INDIVIDUAL ORDER'
@@ -193,7 +208,7 @@ export default function App() {
     if (orderType !== 'Stationery purchase') {
       order.copies = clampInt(copies, 1, MAX_COPIES, 1);
       if (PAGE_BASED_TYPES.includes(orderType)) {
-        order.pages = clampInt(pages, 1, MAX_PAGES, 1);
+        order.pages = clampInt(billablePages, 1, MAX_PAGES, 1);
         order.add_binding = addBinding;
       }
       if (orderType === 'Printing' || orderType === 'University form') order.paper_size = PAPER_SIZES.includes(paperSize) ? paperSize : 'A4';
@@ -309,7 +324,7 @@ export default function App() {
           <div><Headphones size={19} /><span>Friendly student support</span></div>
         </section>
 
-        <DocumentStudio />
+        <DocumentStudio onUseCover={(file) => { if (file) { setGeneratedCover(file); flash('Cover page created. Choose “Cover page + PDF assignment” when placing your print order.'); } else setGeneratedCover(null); }} />
 
         <section className="section-wrap services-section" id="services">
           <div className="section-heading">
@@ -344,7 +359,7 @@ export default function App() {
             <div className="product-grid">
               {visibleProducts.map((product) => (
                 <article className="product-card" key={product.id}>
-                  <div className={'product-art art-' + product.id}><span className="product-emoji">{product.icon}</span><span className="product-tag">{product.tag}</span></div>
+                  <div className={'product-art art-' + product.id}>{product.image ? <img className="product-image" src={product.image} alt={product.name} loading="lazy" /> : <span className="product-emoji">{product.icon}</span>}<span className="product-tag">{product.tag}</span></div>
                   <div className="product-info"><div><h3>{product.name}</h3><p>{product.detail}</p></div><div className="product-buy"><b>{money(product.price)}</b><button aria-label={'Add ' + product.name + ' to bag'} onClick={() => addToCart(product)}><Plus size={18} /></button></div></div>
                 </article>
               ))}
@@ -379,6 +394,7 @@ export default function App() {
           {modal === 'order' && <form className="order-form" onSubmit={submitOrder}>
             <p className="form-intro">Tell us what you need and attach your PDF or Word document. Your order and document will be sent securely to the shop.</p>
             <label>What do you need?<select value={orderType} onChange={(e) => setOrderType(e.target.value)}><option>Printing</option><option>Photocopying</option><option>University form</option><option>Binding & finishing</option><option>Stationery purchase</option></select></label>
+            {orderType === 'Printing' && <label>How are you submitting your document?<select value={submissionMode} onChange={(e) => setSubmissionMode(e.target.value)}><option value="complete_document">Complete document (already has a cover page)</option><option value="cover_and_assignment">Add a generated UDOM cover page to my PDF assignment</option></select><small className="field-note">{submissionMode === 'cover_and_assignment' ? (generatedCover ? 'Your generated cover is ready. Upload the assignment PDF below; the cover will be added as page 1.' : 'Create your cover in the Document Workspace above, then upload your PDF assignment.') : 'Upload your finished PDF or Word document. It will be printed without changes.'}</small></label>}
             <label>Order type<select value={customerType} onChange={(e) => setCustomerType(e.target.value)}><option>Individual</option><option>Group</option></select></label>
             {customerType === 'Group' && <>
               <label>Number of group members<select value={groupMemberCount} onChange={(e) => setGroupMemberCount(Number(e.target.value))}>{Array.from({length: 30}, (_, i) => i + 2).map(n => <option key={n} value={n}>{n} members</option>)}</select></label>
@@ -389,7 +405,7 @@ export default function App() {
             <label>Student registration number <input name="registration_number" placeholder="e.g. T24-..." /></label>
             <label>Phone number <input name="phone" required type="tel" placeholder="+255 ..." /></label>
             {orderType !== 'Stationery purchase' && <>
-              {orderType !== 'Binding & finishing' && <label>{orderType === 'Printing' ? 'Document: PDF or Word (maximum 20 MB)' : 'Document: PDF or Word (optional, maximum 20 MB)'} <input name="document_file" type="file" accept={DOCUMENT_ACCEPT} required={orderType === 'Printing'} onChange={onDocumentChange} /></label>}
+              {orderType !== 'Binding & finishing' && <label>{orderType === 'Printing' ? (submissionMode === 'cover_and_assignment' ? 'Assignment PDF (maximum 20 MB)' : 'Complete document: PDF or Word (maximum 20 MB)') : 'Document: PDF or Word (optional, maximum 20 MB)'} <input name="document_file" type="file" accept={orderType === 'Printing' && submissionMode === 'cover_and_assignment' ? '.pdf,application/pdf' : DOCUMENT_ACCEPT} required={orderType === 'Printing'} onChange={onDocumentChange} /></label>}
               {PAGE_BASED_TYPES.includes(orderType) && <label>Number of pages <input name="pages" type="number" inputMode="numeric" min="1" max={MAX_PAGES} required value={pages} onChange={(e) => { setPages(e.target.value); setPagesNote(''); }} placeholder="Filled in automatically from your PDF" />
                 {pagesNote && <small className="field-note">{pagesNote}</small>}</label>}
               <div className="order-print-options">

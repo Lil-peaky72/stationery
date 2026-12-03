@@ -34,6 +34,20 @@ class AppErrorBoundary extends React.Component {
   }
 }
 
+// After a new version is published, a tab that was opened earlier still points at old file names that no
+// longer exist. Reload once to pick up the new version instead of showing a "Failed to fetch" error.
+window.addEventListener('vite:preloadError', (event) => {
+  let reloaded = false;
+  try { reloaded = sessionStorage.getItem('stationery-chunk-reload') === '1'; } catch { /* storage unavailable */ }
+  if (reloaded) return;
+  try { sessionStorage.setItem('stationery-chunk-reload', '1'); } catch { /* storage unavailable */ }
+  event.preventDefault();
+  window.location.reload();
+});
+window.addEventListener('load', () => {
+  window.setTimeout(() => { try { sessionStorage.removeItem('stationery-chunk-reload'); } catch { /* ignore */ } }, 10000);
+});
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   document.body.innerHTML = '<main style="padding:32px;font:16px Arial">Stationery could not start: the root element is missing.</main>';
