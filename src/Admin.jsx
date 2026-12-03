@@ -51,7 +51,10 @@ export default function Admin() {
   const [selected, setSelected] = useState([]);
   const [tab, setTab] = useState('orders');
   const [filter, setFilter] = useState('Pending');
-  const [query, setQuery] = useState('');
+  // A notification link (/admin?order=STN-000123) opens the list already filtered to that order.
+  const [query, setQuery] = useState(() => {
+    try { const ref = new URLSearchParams(window.location.search).get('order') || ''; return /^[A-Za-z0-9-]{3,40}$/.test(ref) ? ref : ''; } catch { return ''; }
+  });
 
   const [agentToken, setAgentToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [agentConnected, setAgentConnected] = useState(false);

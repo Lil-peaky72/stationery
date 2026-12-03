@@ -116,3 +116,32 @@ The website does not need to remain open after registration. The phone does need
 FCM itself does not charge per push message. Firebase quotas and Google Cloud service conditions still apply. Supabase Edge Function invocations and database webhook activity count toward the existing Supabase project usage.
 
 Only administrators who are signed in and pass the existing admin allowlist can register a device. Device tokens are kept in a private table. The push notification includes only the order reference and order type; open the authenticated admin dashboard to see customer details.
+
+---
+
+## Customer order updates (status-change notifications)
+
+Customers have no accounts, so a browser is linked to **one order**, proven with the order reference **and the phone number used on that order**. After placing an order the customer sees an optional "Notify me" button. The browser only asks for notification permission when that button is pressed. Pressing "No thanks", or blocking notifications, means the customer is never asked again on that browser. "Turn off updates" stops them.
+
+Statuses announced: Printing, Printed, Failed, Ready for collection, Completed, Cancelled. (Pending is the order they just placed.) Messages contain only the order reference and a short sentence, never a name, phone number or price.
+
+### One-time setup
+
+1. **SQL** (Supabase SQL Editor): run `supabase/stationery-customer-notifications.sql`. It adds two private tables only.
+2. **Deploy two Edge Functions** from the project root (the folder that contains `supabase/functions`):
+   ```
+   npx supabase functions deploy register-customer-device --no-verify-jwt --use-api --project-ref njyndkexnqeilgljpmsg
+   npx supabase functions deploy notify-order-status --no-verify-jwt --use-api --project-ref njyndkexnqeilgljpmsg
+   ```
+   and redeploy `notify-new-order` (it now includes the customer name and an order link).
+3. **Database Webhook** (Supabase dashboard → Database → Webhooks → Create): table `orders`, event **Update** only, type Supabase Edge Functions → `notify-order-status`, add the HTTP header `x-stationery-webhook-secret` with the same value as the existing `STATIONERY_WEBHOOK_SECRET` secret.
+4. No new secrets are needed. The existing `FIREBASE_SERVICE_ACCOUNT_JSON`, `STATIONERY_WEBHOOK_SECRET` and the Vercel `FIREBASE_*` web settings are reused.
+
+### How duplicates are prevented
+Each status change gets a key (order reference, old status, new status, minute). The first delivery claims the key in `stationery_push_status_sent`; webhook retries find it taken and do nothing. If Firebase delivers to nobody because of an outage, the claim is released so a retry can send. Tokens Firebase reports as expired are switched off automatically. A change that is already out of date (the status moved on again) is ignored.
+
+### Admin alert
+New-order alerts now read `STN-000123 · Customer name · Printing · 10 pages × 2 · TZS 4,000` and open `/admin?order=STN-000123`, which shows the admin list filtered to that order.
+
+### What cannot be verified from code alone
+Real delivery needs your Firebase project and a real phone or desktop Chrome. The code paths are tested with a stand-in for Firebase (including a genuinely signed Google login request); the final delivery to a physical device must be checked by you after the setup above. iOS is not supported or tested.

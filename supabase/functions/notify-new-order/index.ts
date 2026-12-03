@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
 
   // Trust the database, not the webhook body: the order must exist, and the summary comes from the saved row.
   const { data: order, error: orderError } = await supabase.from('orders')
-    .select('reference, order_type, pages, copies, total_amount').eq('reference', reference).maybeSingle();
+    .select('reference, customer_name, order_type, pages, copies, total_amount').eq('reference', reference).maybeSingle();
   if (orderError) { console.error('Could not load order:', orderError.code); return reply(500, { error: 'Could not load the order.' }); }
   if (!order) return reply(200, { ignored: true, reason: 'Order not found.' });
 
@@ -163,9 +163,9 @@ Deno.serve(async (req) => {
     const accessToken = await getGoogleAccessToken(account);
     const data = {
       title: 'New Stationery order',
-      body: `${order.reference} · ${orderSummary(order)}`,
+      body: `${order.reference} · ${String(order.customer_name || 'Customer').slice(0, 60)} · ${orderSummary(order)}`,
       reference: String(order.reference),
-      url: '/admin'
+      url: '/admin?order=' + encodeURIComponent(String(order.reference))
     };
     let sent = 0, failed = 0;
     const stale: string[] = [];

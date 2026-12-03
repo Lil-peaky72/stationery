@@ -29,6 +29,85 @@ export function pushSupported() {
     && 'PushManager' in window && window.isSecureContext;
 }
 
+// Shared by the admin and customer flows: asks for permission (from a button press) and returns this browser's FCM token.
+async function getDeviceToken() {
+  if (!pushSupported()) {
+    throw new Error('This browser does not support push notifications. Use Chrome on Android or desktop over HTTPS.');
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== 'granted') {
+    const error = new Error(permission === 'denied'
+      ? 'Notifications are blocked in this browser. Allow them in the site settings to get updates.'
+      : 'Notification permission was not granted.');
+    error.permission = permission;
+    throw error;
+  }
+  const { messaging, vapidKey, messagingSdk } = await loadFirebase();
+  const serviceWorkerRegistration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+  await navigator.serviceWorker.ready;
+  let token;
+  try {
+    token = await messagingSdk.getToken(messaging, { vapidKey, serviceWorkerRegistration });
+  } catch (error) {
+    console.error('FCM getToken failed:', error?.code || error?.name);
+    throw new Error('Firebase could not register this device (' + (error?.code || 'unknown error') + ').');
+  }
+  if (!token) throw new Error('The browser did not provide a push token. Please try again.');
+  return token;
+}
+
+const CUSTOMER_KEY = 'stationery-order-updates';
+const DECLINED_KEY = 'stationery-order-updates-declined';
+const readJson = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage is optional */ } };
+
+// Customers who said no (or blocked notifications) are never asked again on this browser.
+export function customerPromptAllowed() {
+  if (!pushSupported()) return false;
+  if (Notification.permission === 'denied') return false;
+  return readJson(DECLINED_KEY, false) !== true;
+}
+export function declineCustomerPrompt() { writeJson(DECLINED_KEY, true); }
+export function customerUpdatesOn(reference) { return Boolean(readJson(CUSTOMER_KEY, {})[String(reference).toUpperCase()]); }
+
+export async function isFirebaseConfigured() {
+  try {
+    const response = await fetch('/api/firebase-config', { cache: 'no-store' });
+    const data = await response.json().catch(() => ({}));
+    return response.ok && data.configured === true;
+  } catch { return false; }
+}
+
+async function callCustomerFunction(body) {
+  const { error } = await supabase.functions.invoke('register-customer-device', { body });
+  if (error) {
+    let detail = '';
+    try { detail = (await error.context?.json?.())?.error || ''; } catch { /* ignore */ }
+    throw new Error(detail || 'Could not update your notification setting. Please try again.');
+  }
+}
+
+// Must be called from a button press. The order is proven with its reference and the phone number used on it.
+export async function enableCustomerUpdates({ reference, phone }) {
+  let token;
+  try { token = await getDeviceToken(); }
+  catch (error) { if (error.permission === 'denied') declineCustomerPrompt(); throw error; }
+  await callCustomerFunction({ action: 'enable', reference, phone, token, userAgent: navigator.userAgent.slice(0, 500) });
+  const saved = readJson(CUSTOMER_KEY, {});
+  saved[String(reference).toUpperCase()] = token;
+  writeJson(CUSTOMER_KEY, saved);
+  return true;
+}
+
+export async function disableCustomerUpdates({ reference, phone }) {
+  const saved = readJson(CUSTOMER_KEY, {});
+  const token = saved[String(reference).toUpperCase()];
+  if (token) await callCustomerFunction({ action: 'disable', reference, phone, token });
+  delete saved[String(reference).toUpperCase()];
+  writeJson(CUSTOMER_KEY, saved);
+  return true;
+}
+
 // Must be called from a button press: it is what asks Chrome for notification permission.
 export async function enableOrderNotifications() {
   if (!pushSupported()) {
