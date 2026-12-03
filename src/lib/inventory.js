@@ -40,7 +40,10 @@ export function parseWholeNumber(text) {
 
 // --- forms ---------------------------------------------------------------------------------
 
-export const emptyProductForm = () => ({ name: '', sku: '', category: '', unit: 'piece', price: '', lowStock: '5', openingQty: '', active: true });
+export const emptyProductForm = () => ({ name: '', sku: '', category: '', unit: 'piece', price: '', lowStock: '5', openingQty: '', active: true, imageUrl: '', detail: '', tag: '', sortOrder: '0', trackStock: true });
+
+// True once supabase/product-catalogue.sql has been run (the stock list then carries the shop columns).
+export const hasShopFields = (rows) => Array.isArray(rows) && rows.length > 0 && 'track_stock' in rows[0];
 
 export function productToForm(product) {
   return {
@@ -51,12 +54,17 @@ export function productToForm(product) {
     price: String(product.price ?? 0),
     lowStock: String(product.low_stock_level ?? 0),
     openingQty: '',
-    active: product.active !== false
+    active: product.active !== false,
+    imageUrl: product.image_url || '',
+    detail: product.detail || '',
+    tag: product.tag || '',
+    sortOrder: String(product.sort_order ?? 0),
+    trackStock: product.track_stock !== false
   };
 }
 
 // Returns { errors, value }. value is ready to send to the database when errors is empty.
-export function validateProduct(form, { creating }) {
+export function validateProduct(form, { creating, shop = false }) {
   const errors = {};
   const name = String(form.name || '').trim();
   const sku = String(form.sku || '').trim();
@@ -81,11 +89,23 @@ export function validateProduct(form, { creating }) {
     if (Number.isNaN(openingQty) || openingQty < 1 || openingQty > MAX_QUANTITY) errors.openingQty = 'Enter a whole number of 1 or more, or leave it empty.';
   }
 
+  const value = { name, sku: sku || null, category: category || null, unit, price, low_stock_level: lowStock, active: form.active !== false, openingQty };
+
+  if (shop) {
+    const imageUrl = String(form.imageUrl || '').trim();
+    const detail = String(form.detail || '').trim();
+    const tag = String(form.tag || '').trim();
+    const sortText = String(form.sortOrder ?? '').trim();
+    const sortOrder = sortText === '' ? 0 : parseWholeNumber(sortText);
+    if (imageUrl && (imageUrl.length > 600 || !/^(https:\/\/|\/)\S+$/.test(imageUrl))) errors.imageUrl = 'Paste a full picture link starting with https://';
+    if (detail.length > 200) errors.detail = 'The description can have at most 200 characters.';
+    if (tag.length > 40) errors.tag = 'The label can have at most 40 characters.';
+    if (Number.isNaN(sortOrder) || sortOrder > 100000) errors.sortOrder = 'Enter a whole number. Lower numbers show first.';
+    Object.assign(value, { image_url: imageUrl || null, detail: detail || null, tag: tag || null, sort_order: sortOrder, track_stock: form.trackStock !== false });
+  }
+
   if (Object.keys(errors).length) return { errors, value: null };
-  return {
-    errors,
-    value: { name, sku: sku || null, category: category || null, unit, price, low_stock_level: lowStock, active: form.active !== false, openingQty }
-  };
+  return { errors, value };
 }
 
 // direction is 'add' or 'remove'. current is the quantity in stock now.
