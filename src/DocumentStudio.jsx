@@ -122,7 +122,7 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
             { [['name','Student full name'],['registration','Registration number'],['gender','Gender'],['signature','Signature / initials']].map(([key,label]) => <label className="document-field" key={key}>{label}<input value={details[key]} onChange={e => update(key,e.target.value)} placeholder={label}/></label>)}
             <label className="document-field">Course / programme short name<input value={details.courseShort} onChange={e => update('courseShort',e.target.value)}/></label>
           </>}
-          <div className="document-tip">Your details update on the cover preview immediately. The programme name and student details are editable. The official UDOM emblem is included in the printed cover page.</div>
+          <div className="document-tip">Your details update on the cover preview immediately. The programme name and student details are editable. The generated print cover uses the editable details above. Check the PDF before submitting.</div>
         </aside>
 
         <div className="document-preview-area">
