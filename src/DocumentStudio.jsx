@@ -27,11 +27,11 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
   const [body, setBody] = useState(DEFAULT_BODY);
   const [format, setFormat] = useState('normal');
 
-  const update = (key, value) => setDetails(current => ({ ...current, [key]: value }));
-  const updateStudent = (index, key, value) => setGroupStudents(current => current.map((student, i) => i === index ? { ...student, [key]: value } : student));
-  const changeNature = value => { update('nature', value); if (value === 'GROUP ASSIGNMENT' && groupStudents.length < 2) setGroupStudents([{ name: '', registration: '', course: details.courseShort, gender: '', signature: '' }, { name: '', registration: '', course: details.courseShort, gender: '', signature: '' }]); };
-  const changeStudentCount = value => { const count = Math.max(2, Math.min(50, Number(value) || 2)); setGroupStudents(current => Array.from({ length: count }, (_, i) => current[i] || { name: '', registration: '', course: details.courseShort, gender: '', signature: '' })); };
-  const reset = () => { setDetails(initial); setGroupStudents([{ name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }, { name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }]); setTitle('ASSIGNMENT TITLE'); setBody(DEFAULT_BODY); };
+  const update = (key, value) => { onUseCover(null); setDetails(current => ({ ...current, [key]: value })); };
+  const updateStudent = (index, key, value) => { onUseCover(null); setGroupStudents(current => current.map((student, i) => i === index ? { ...student, [key]: value } : student)); };
+  const changeNature = value => { onUseCover(null); update('nature', value); if (value === 'GROUP ASSIGNMENT' && groupStudents.length < 2) setGroupStudents([{ name: '', registration: '', course: details.courseShort, gender: '', signature: '' }, { name: '', registration: '', course: details.courseShort, gender: '', signature: '' }]); };
+  const changeStudentCount = value => { onUseCover(null); const count = Math.max(2, Math.min(50, Number(value) || 2)); setGroupStudents(current => Array.from({ length: count }, (_, i) => current[i] || { name: '', registration: '', course: details.courseShort, gender: '', signature: '' })); };
+  const reset = () => { onUseCover(null); setDetails(initial); setGroupStudents([{ name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }, { name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }]); setTitle('ASSIGNMENT TITLE'); setBody(DEFAULT_BODY); };
 
   async function generateCoverPdf() {
     try {
@@ -47,7 +47,7 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
       center('THE UNIVERSITY OF DODOMA', 790, 18, bold);
       center('OFFICIAL STUDENT ASSIGNMENT COVER PAGE', 765, 10, regular);
       page.drawLine({ start: { x: 55, y: 748 }, end: { x: 540, y: 748 }, thickness: 1, color: ink });
-      let y = 705;
+      try {\n        const logoResponse = await fetch('https://journals.udom.ac.tz/public/site/logo_udom.png');\n        if (logoResponse.ok) {\n          const logo = await pdf.embedPng(await logoResponse.arrayBuffer());\n          page.drawImage(logo, { x: 247, y: 638, width: 100, height: 100 });\n        }\n      } catch (logoError) { console.warn('UDOM logo could not be embedded in the generated PDF', logoError); }\n      let y = 610;
       const line = (label, value) => {
         page.drawText(label, { x: 65, y, size: 10, font: bold, color: ink });
         page.drawText(String(value || '____________________________').slice(0, 75), { x: 205, y, size: 10, font: regular, color: ink });
