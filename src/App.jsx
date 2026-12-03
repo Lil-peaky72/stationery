@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import OrderUpdates from './OrderUpdates.jsx';
 import { supabase } from './lib/supabase.js';
 import DocumentStudio from './DocumentStudio.jsx';
 import { combineCoverAndAssignment } from './lib/pdf-combine.js';
@@ -54,6 +55,7 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [savingOrder, setSavingOrder] = useState(false);
   const [lastOrderReference, setLastOrderReference] = useState('');
+  const [lastOrderPhone, setLastOrderPhone] = useState('');
   const [trackingReference, setTrackingReference] = useState('');
   const [trackingResult, setTrackingResult] = useState(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
@@ -240,6 +242,7 @@ export default function App() {
       return;
     }
     setLastOrderReference(reference);
+    setLastOrderPhone(order.phone || '');
     setCart([]);
     setModal('submitted');
   }
@@ -436,7 +439,7 @@ export default function App() {
             <label>Anything else we should know? <textarea name="details" rows="3" placeholder="Optional: binding style, stapling, deadline…" /></label>
             <button className="button button-primary full-button" type="submit" disabled={savingOrder}>{savingOrder ? "Saving order..." : "Submit order"} <ArrowRight size={16} /></button>
           </form>}
-          {modal === 'submitted' && <div className="success-state"><span><Check size={25} /></span><h3>Order received</h3><p>Your order has been saved. Keep this tracking reference:</p><strong>{lastOrderReference}</strong><button className="button button-primary" onClick={() => setModal('')}>Got it</button></div>}
+          {modal === 'submitted' && <div className="success-state"><span><Check size={25} /></span><h3>Order received</h3><p>Your order has been saved. Keep this tracking reference:</p><strong>{lastOrderReference}</strong><OrderUpdates reference={lastOrderReference} phone={lastOrderPhone} /><button className="button button-primary" onClick={() => setModal('')}>Got it</button></div>}
           {modal === 'track' && <form className="order-form" onSubmit={trackOrder}><p className="form-intro">Enter the reference given to you after your order is confirmed.</p><label>Order reference<input required value={trackingReference} onChange={e => setTrackingReference(e.target.value)} placeholder="e.g. STN-000123" /></label><button className="button button-primary full-button" disabled={trackingLoading}>{trackingLoading ? 'Checking...' : 'Check order status'} <ArrowRight size={16} /></button>{trackingResult && <div className="tracking-result">{trackingResult.error ? trackingResult.error : <>Status: <b>{trackingResult.status}</b><br/>Order type: {trackingResult.order_type}</>}</div>}</form>}
           {modal === 'support' && <div className="support-content"><p>Need help choosing a service or preparing a document? Contact details will be added once the business phone number and support channel are confirmed.</p><div className="support-placeholder"><Headphones size={22} /><span>Student-friendly support is part of the plan.</span></div></div>}
         </div>

@@ -2,6 +2,7 @@ import { isPdfPath } from './lib/documents.js';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './lib/supabase.js';
 import AdminAnalytics from './AdminAnalytics.jsx';
+import PushNotifications from './PushNotifications.jsx';
 import { formatTZS } from './lib/pricing.js';
 import { findDuplicates, isCancellable } from './lib/duplicates.js';
 import './admin.css';
@@ -51,7 +52,10 @@ export default function Admin() {
   const [selected, setSelected] = useState([]);
   const [tab, setTab] = useState('orders');
   const [filter, setFilter] = useState('Pending');
-  const [query, setQuery] = useState('');
+  // A notification link (/admin?order=STN-000123) opens the list already filtered to that order.
+  const [query, setQuery] = useState(() => {
+    try { const ref = new URLSearchParams(window.location.search).get('order') || ''; return /^[A-Za-z0-9-]{3,40}$/.test(ref) ? ref : ''; } catch { return ''; }
+  });
 
   const [agentToken, setAgentToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
   const [agentConnected, setAgentConnected] = useState(false);
@@ -336,6 +340,7 @@ export default function Admin() {
           <button type="button" className={tab === 'activity' ? 'active' : ''} onClick={() => setTab('activity')}>Activity log</button>
         </nav>
 
+        {tab === 'orders' && <PushNotifications notify={notify} />}
         {tab === 'analytics' && <AdminAnalytics notify={notify} />}
 
         {tab === 'management' && (

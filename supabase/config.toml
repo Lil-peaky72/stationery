@@ -1,0 +1,14 @@
+# Supabase Edge Function settings for Stationery.
+# The order webhook authenticates itself with STATIONERY_WEBHOOK_SECRET.
+[functions.notify-new-order]
+verify_jwt = false
+
+# register-push-device keeps the default JWT verification enabled.
+
+[functions.notify-order-status]
+verify_jwt = false
+
+# Customers have no accounts, so register-customer-device is called without a login.
+# It proves the order with the reference plus the phone number used on it.
+[functions.register-customer-device]
+verify_jwt = false
