@@ -321,7 +321,7 @@ export default function App() {
           <div><Headphones size={19} /><span>Friendly student support</span></div>
         </section>
 
-        <DocumentStudio onUseCover={(file) => { setGeneratedCover(file); flash('Cover page created. Choose “Cover page + PDF assignment” when placing your print order.'); }} />
+        <DocumentStudio onUseCover={(file) => { if (file) { setGeneratedCover(file); flash('Cover page created. Choose “Cover page + PDF assignment” when placing your print order.'); } else setGeneratedCover(null); }} />
 
         <section className="section-wrap services-section" id="services">
           <div className="section-heading">
