@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { Download, FileText, Printer, RotateCcw } from 'lucide-react';
+import { FileText, Printer, RotateCcw } from 'lucide-react';
 import './document-studio.css';
 
 const initial = {
@@ -18,20 +18,15 @@ const initial = {
   signature: ''
 };
 
-const DEFAULT_BODY = 'Type your assignment here.\n\nUse the simple formatting controls above to organise your work. Your text will appear on the A4 page preview.';
-
 export default function DocumentStudio({ onUseCover = () => {} }) {
   const [details, setDetails] = useState(initial);
   const [groupStudents, setGroupStudents] = useState([{ name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }, { name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }]);
-  const [title, setTitle] = useState('ASSIGNMENT TITLE');
-  const [body, setBody] = useState(DEFAULT_BODY);
-  const [format, setFormat] = useState('normal');
 
   const update = (key, value) => { onUseCover(null); setDetails(current => ({ ...current, [key]: value })); };
   const updateStudent = (index, key, value) => { onUseCover(null); setGroupStudents(current => current.map((student, i) => i === index ? { ...student, [key]: value } : student)); };
   const changeNature = value => { onUseCover(null); update('nature', value); if (value === 'GROUP ASSIGNMENT' && groupStudents.length < 2) setGroupStudents([{ name: '', registration: '', course: details.courseShort, gender: '', signature: '' }, { name: '', registration: '', course: details.courseShort, gender: '', signature: '' }]); };
   const changeStudentCount = value => { onUseCover(null); const count = Math.max(2, Math.min(50, Number(value) || 2)); setGroupStudents(current => Array.from({ length: count }, (_, i) => current[i] || { name: '', registration: '', course: details.courseShort, gender: '', signature: '' })); };
-  const reset = () => { onUseCover(null); setDetails(initial); setGroupStudents([{ name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }, { name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }]); setTitle('ASSIGNMENT TITLE'); setBody(DEFAULT_BODY); };
+  const reset = () => { onUseCover(null); setDetails(initial); setGroupStudents([{ name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }, { name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }]); };
 
   async function generateCoverPdf() {
     try {
@@ -94,21 +89,17 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
     }
   }
 
-  function applyFormat(command, value) {
-    document.execCommand(command, false, value || null);
-  }
-
   return (
     <section className="document-studio section-wrap" id="document-studio">
       <div className="document-studio-heading">
         <div>
           <div className="eyebrow">STUDENT DOCUMENT WORKSPACE</div>
           <h2>Create your assignment. <em>Print it perfectly.</em></h2>
-          <p>Complete the fixed UDOM cover page, write your work and preview it on A4 paper.</p>
+          <p>Complete and preview the official UDOM cover page on A4 paper. Upload your assignment separately when placing a print order.</p>
         </div>
         <div className="document-actions">
           <button className="button button-light" onClick={reset}><RotateCcw size={16}/> Reset</button>
-          <button className="button button-light" onClick={generateCoverPdf}><FileText size={16}/> Use cover for print order</button><button className="button button-primary" onClick={() => window.print()}><Download size={16}/> Print / Save PDF</button>
+          <button className="button button-light" onClick={generateCoverPdf}><FileText size={16}/> Use cover for print order</button><button className="button button-primary" onClick={() => window.print()}><Printer size={16}/> Print / Save cover PDF</button>
         </div>
       </div>
 
@@ -136,14 +127,8 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
 
         <div className="document-preview-area">
           <div className="preview-toolbar">
-            <span>A4 DOCUMENT PREVIEW</span>
-            <div>
-              <button onClick={() => applyFormat('bold')} title="Bold"><b>B</b></button>
-              <button onClick={() => applyFormat('italic')} title="Italic"><i>I</i></button>
-              <button onClick={() => applyFormat('underline')} title="Underline"><u>U</u></button>
-              <button onClick={() => applyFormat('insertUnorderedList')} title="Bulleted list">• List</button>
-              <button onClick={() => applyFormat('formatBlock','H2')} title="Heading">Heading</button>
-            </div>
+            <span>PAGE 1 · A4 COVER PAGE PREVIEW</span>
+            <span className="cover-preview-note">Only the official cover page is editable. Attach your completed assignment separately in the print order.</span>
           </div>
           <div className="a4-page cover-page">
             <div className="cover-inner">
@@ -162,14 +147,6 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
               </table>
             </div>
           </div>
-          <div className="page-label">PAGE 1 · FIXED COVER TEMPLATE</div>
-          <div className="a4-page body-page">
-            <div className="body-document">
-              <input className="document-title-input" value={title} onChange={e => setTitle(e.target.value)} aria-label="Document title"/>
-              <div className="document-editor" contentEditable suppressContentEditableWarning onInput={e => setBody(e.currentTarget.innerText)}>{body}</div>
-            </div>
-          </div>
-          <div className="page-label">PAGE 2 · EDITABLE DOCUMENT BODY</div>
         </div>
       </div>
     </section>
