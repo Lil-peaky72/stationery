@@ -5,7 +5,10 @@ export const DOCUMENT_TYPES = {
   doc: 'application/msword',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 };
-export const DOCUMENT_ACCEPT = '.pdf,.doc,.docx,' + Object.values(DOCUMENT_TYPES).join(',');
+export const DOCUMENT_ACCEPT = [
+  ...Object.keys(DOCUMENT_TYPES).map((extension) => `.${extension}`),
+  ...Object.values(DOCUMENT_TYPES)
+].join(',');
 export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
 
 export function documentExtension(name) {
