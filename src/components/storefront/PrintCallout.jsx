@@ -1,3 +1,4 @@
+import React from 'react';
 import { ArrowRight, UploadCloud } from 'lucide-react';
 
 export default function PrintCallout({ onPrint }) {

@@ -1,3 +1,4 @@
+import React from 'react';
 import { ArrowRight, BookOpen, ClipboardList, FileText, Printer } from 'lucide-react';
 import { formatTZS } from '../../lib/pricing.js';
 
