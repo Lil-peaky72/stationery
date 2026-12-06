@@ -12,7 +12,6 @@ import CartContents from './components/shop/CartContents.jsx';
 import CheckoutForm from './components/checkout/CheckoutForm.jsx';
 import { supabase } from './lib/supabase.js';
 import DocumentStudio from './DocumentStudio.jsx';
-import { combineCoverAndAssignment } from './lib/pdf-combine.js';
 import { cartToOrderItems, categoriesOf, loadCatalogue, syncCart } from './lib/catalogue.js';
 import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, clampInt, formatTZS, mergePrices, priceOrder } from './lib/pricing.js';
 import { DOCUMENT_ACCEPT, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, countDocumentPages, documentExtension, isAllowedDocument, storagePathFor } from './lib/documents.js';
@@ -157,7 +156,10 @@ export default function App() {
     if (orderType === 'Printing' && submissionMode === 'cover_and_assignment') {
       if (!generatedCover) { flash('First create your cover page using the Document Workspace button above.'); return; }
       if (!documentFile || !/\.pdf$/i.test(documentFile.name)) { flash('Cover-page mode currently requires a PDF assignment.'); return; }
-      try { documentFile = await combineCoverAndAssignment(generatedCover, documentFile); }
+      try {
+        const { combineCoverAndAssignment } = await import('./lib/pdf-combine.js');
+        documentFile = await combineCoverAndAssignment(generatedCover, documentFile);
+      }
       catch (error) { console.error('PDF combination failed', error); flash('Could not combine the cover and assignment. Please check that the PDF is not damaged or password-protected.'); return; }
     }
     if (orderType !== 'Stationery purchase' && !quote.ready) {
