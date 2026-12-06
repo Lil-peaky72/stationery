@@ -39,7 +39,7 @@ This guide maps the existing Stationery application for developers. It is not a 
 |---|---|---|
 | Printing/copying/form/binding prices | Supabase price_list; keys in src/lib/pricing.js | Database recalculates authoritative totals. |
 | Product name, price, image, category, order | Supabase stationery_products after catalogue migration | Check migration is present in the target environment. |
-| Temporary built-in product fallback | src/lib/catalogue.js | Keep consistent until fallback is retired. |
+| Catalogue loading and cart mapping | src/lib/catalogue.js | Database is the source of truth; failures show a retry rather than stale fallback prices. |
 | UDOM cover defaults and group size | src/config/document.js | PDF drawing stays in DocumentStudio.jsx. |
 | Upload formats, max size, page counting | src/lib/documents.js | Server validation and storage policies must agree. |
 | Service cards, paper sizes, colour options | src/App.jsx | UI choices only; not authoritative prices. |

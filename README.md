@@ -63,7 +63,7 @@ The application is not being rewritten into a new framework. Large page componen
 ## Where to make common changes
 
 - **Service prices:** Supabase `price_list` table (keys are defined in `src/lib/pricing.js`). The database applies authoritative order totals.
-- **Shop product names, prices, images and order:** Supabase `stationery_products` table after the catalogue migration has been applied. The current source also contains a built-in fallback list in `src/lib/catalogue.js`; keep it consistent until the no-fallback catalogue change is merged.
+- **Shop product names, prices, images and order:** Supabase `stationery_products` table after the catalogue migration has been applied. The storefront uses the database catalogue as its source of truth. If it cannot load, it shows an error and retry action instead of displaying potentially outdated fallback prices.
 - **Cover-page default college, department, programme, student fields and group-size limits:** `src/config/document.js`.
 - **Service cards, paper sizes, colour choices and customer-page composition:** `src/App.jsx`.
 - **Allowed document formats, maximum upload size, file naming and page counting:** `src/lib/documents.js`.
