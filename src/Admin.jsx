@@ -3,6 +3,8 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from
 import { supabase } from './lib/supabase.js';
 import AdminAnalytics from './AdminAnalytics.jsx';
 import PushNotifications from './PushNotifications.jsx';
+import OrderStats from './components/admin/OrderStats.jsx';
+import PrinterConnectionPanel from './components/admin/PrinterConnectionPanel.jsx';
 import { formatTZS } from './lib/pricing.js';
 import { findDuplicates, isCancellable } from './lib/duplicates.js';
 import './admin.css';
@@ -362,45 +364,19 @@ export default function Admin() {
         )}
 
         {tab === 'orders' && <>
-        <div className="admin-stats">
-          <div><small>Pending documents</small><strong>{documentCounts.pending}</strong></div>
-          <div><small>All documents (PDF + Word)</small><strong>{documentCounts.all}</strong></div>
-          <div><small>PDF jobs ready to print</small><strong>{pending.length}</strong></div>
-          <div><small>All orders</small><strong>{documentCounts.orders}</strong></div>
-          <div><small>Printed</small><strong>{orders.filter((order) => order.status === 'Printed').length}</strong></div>
-          <div><small>Failed</small><strong>{orders.filter((order) => order.status === 'Failed').length}</strong></div>
-        </div>
+        <OrderStats documentCounts={documentCounts} pendingCount={pending.length} orders={orders} />
 
-        <section className="admin-panel">
-          <div className="admin-panel-title">
-            <div>
-              <h2>Printer connection</h2>
-              <p>USB and Wi-Fi/network printers installed in Windows appear here.</p>
-            </div>
-            <span className={agentConnected ? 'admin-online' : 'admin-offline'}>{agentConnected ? 'Connected · Windows' : 'Not connected'}</span>
-          </div>
-          <div className="admin-printer-grid">
-            <label>Connection type
-              <select value={connection} onChange={(e) => switchConnection(e.target.value)}>
-                <option>USB</option>
-                <option>Wi-Fi / Network</option>
-              </select>
-            </label>
-            <label>Windows printer
-              <select value={printer} onChange={(e) => setPrinter(e.target.value)}>
-                <option value="">Choose printer</option>
-                {printerOptions.map((item) => <option key={item.name} value={item.name}>{item.name} · {item.port}</option>)}
-              </select>
-            </label>
-          </div>
-          <div className="admin-agent-row">
-            <label>Local agent pairing token
-              <input type="password" value={agentToken} onChange={(e) => setAgentToken(e.target.value)} placeholder="Paste token from Windows agent setup" />
-            </label>
-            <button className="admin-primary" onClick={connectAgent}>Connect & find printers</button>
-          </div>
-          <p className="admin-help">Copies, paper size and colour come from each order. Windows manages USB and network printers through its installed printer queue.</p>
-        </section>
+        <PrinterConnectionPanel
+          connected={agentConnected}
+          connection={connection}
+          printer={printer}
+          printerOptions={printerOptions}
+          agentToken={agentToken}
+          onConnectionChange={switchConnection}
+          onPrinterChange={setPrinter}
+          onTokenChange={setAgentToken}
+          onConnect={connectAgent}
+        />
 
         <section className="admin-panel">
           <div className="admin-panel-title">
