@@ -1,3 +1,5 @@
+import React from 'react';
+
 export default function InventorySummaryCards({ cards }) {
   return (
     <div className="iv-cards">
