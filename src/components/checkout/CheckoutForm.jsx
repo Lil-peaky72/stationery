@@ -1,4 +1,5 @@
 import React from 'react';
+import { ArrowRight } from 'lucide-react';
 
 export default function CheckoutForm({
   submitOrder, orderType, setOrderType, submissionMode, setSubmissionMode,
@@ -44,7 +45,7 @@ export default function CheckoutForm({
         <label>Leave this empty <input name="contact_fax_hp" tabIndex={-1} autoComplete="off" /></label>
       </div>
       <label>Anything else we should know? <textarea name="details" rows="3" placeholder="Optional: binding style, stapling, deadline…" /></label>
-      <button className="button button-primary full-button" type="submit" disabled={savingOrder}>{savingOrder ? "Saving order..." : "Submit order"} <span aria-hidden="true">→</span></button>
+      <button className="button button-primary full-button" type="submit" disabled={savingOrder}>{savingOrder ? "Saving order..." : "Submit order"} <ArrowRight size={16} /></button>
     </form>
   );
 }
