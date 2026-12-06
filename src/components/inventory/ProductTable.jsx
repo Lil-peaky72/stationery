@@ -3,6 +3,8 @@ import { formatTZS } from '../../lib/pricing.js';
 import { dateKey } from '../../lib/analytics.js';
 import { STATUS_LABELS } from '../../lib/inventory.js';
 
+const fmt = (value) => Math.round(Number(value) || 0).toLocaleString('en-US');
+
 // Products table
 // ---------------------------------------------------------------------------------------
 
