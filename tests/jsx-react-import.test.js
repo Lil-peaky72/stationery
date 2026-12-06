@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 function jsxFiles(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -14,7 +15,7 @@ function jsxFiles(dir) {
 }
 
 test('every JSX file imports React', () => {
-  const root = new URL('../src', import.meta.url).pathname;
+  const root = fileURLToPath(new URL('../src', import.meta.url));
   const files = jsxFiles(root);
   assert.ok(files.length > 10, 'expected to find the JSX files');
   const missing = files.filter((file) => {
