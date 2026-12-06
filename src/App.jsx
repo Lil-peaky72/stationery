@@ -3,6 +3,10 @@ import OrderUpdates from './OrderUpdates.jsx';
 import StoreHeader from './components/layout/StoreHeader.jsx';
 import TrustStrip from './components/layout/TrustStrip.jsx';
 import StoreFooter from './components/layout/StoreFooter.jsx';
+import HeroSection from './components/storefront/HeroSection.jsx';
+import ServicesSection from './components/storefront/ServicesSection.jsx';
+import PrintCallout from './components/storefront/PrintCallout.jsx';
+import HowItWorksSection from './components/storefront/HowItWorksSection.jsx';
 import ProductCatalogue from './components/shop/ProductCatalogue.jsx';
 import CartContents from './components/shop/CartContents.jsx';
 import CheckoutForm from './components/checkout/CheckoutForm.jsx';
@@ -13,25 +17,10 @@ import { cartToOrderItems, categoriesOf, loadCatalogue, syncCart } from './lib/c
 import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, clampInt, formatTZS, mergePrices, priceOrder } from './lib/pricing.js';
 import { DOCUMENT_ACCEPT, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, countDocumentPages, documentExtension, isAllowedDocument, storagePathFor } from './lib/documents.js';
 import {
-  ArrowRight, BookOpen, Check, ChevronDown, Clock3, FileText,
-  Headphones, Printer, Search, Sparkles, UploadCloud, X, ClipboardList
+  ArrowRight, Check, ChevronDown, Clock3,
+  Headphones, Search, Sparkles, X
 } from 'lucide-react';
 
-
-const services = [
-  { icon: Printer, title: 'Document printing', type: 'Printing', text: 'Clear black & white or colour prints for notes, reports and coursework.' },
-  { icon: FileText, title: 'Photocopying', type: 'Photocopying', text: 'Sharp, reliable copies for class materials and important documents.' },
-  { icon: ClipboardList, title: 'University forms', type: 'University form', text: 'Registration, clearance and other university forms printed neatly and ready to submit.' },
-  { icon: BookOpen, title: 'Binding & finishing', type: 'Binding & finishing', text: 'Neat spiral, comb and premium finishes for assignments and projects.' }
-];
-
-function serviceRate(type, prices) {
-  if (type === 'Printing') return `${formatTZS(prices.print_bw)} black & white · ${formatTZS(prices.print_colour)} colour, per page`;
-  if (type === 'Photocopying') return `${formatTZS(prices.copy)} per page`;
-  if (type === 'University form') return `${formatTZS(prices.form_page)} per page`;
-  if (type === 'Binding & finishing') return `${formatTZS(prices.binding)} per document`;
-  return '';
-}
 
 const PAPER_SIZES = ['A4', 'A3', 'Letter', 'Legal'];
 const COLOUR_MODES = ['Black & white', 'Colour'];
@@ -291,54 +280,14 @@ export default function App() {
       <StoreHeader mobileMenu={mobileMenu} setMobileMenu={setMobileMenu} scrollTo={scrollTo} setModal={setModal} cartCount={cartCount} />
 
       <main>
-        <section className="hero section-wrap" id="home">
-          <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-line" /> THE STUDENT'S PRINT & SUPPLY STORE</div>
-            <h1>Big ideas deserve<br /><em>beautiful</em> prints.</h1>
-            <p className="hero-description">From your first lecture notes to your final-year project, get printing, binding and everyday study essentials without the campus hassle.</p>
-            <div className="hero-actions">
-              <button className="button button-primary" onClick={() => openOrder('Printing')}>Print a document <ArrowRight size={17} /></button>
-              <button className="button button-light" onClick={() => scrollTo('shop')}>Explore stationery</button>
-            </div>
-            <div className="hero-proof"><span className="proof-icon"><Check size={14} /></span> Simple ordering <span className="proof-separator">·</span> Student-focused <span className="proof-separator">·</span> Quality finish</div>
-          </div>
-          <div className="hero-visual">
-            <div className="visual-glow" />
-            <div className="paper paper-back"><span>YOUR NEXT<br />BIG IDEA</span></div>
-            <div className="paper paper-front">
-              <div className="paper-top"><span className="mini-brand">S.</span><span>STUDENT EDITION / 01</span></div>
-              <div className="paper-rule" />
-              <div className="paper-heading">Make room<br />for great work.</div>
-              <div className="paper-lines"><i /><i /><i /><i /></div>
-              <div className="paper-footer"><span>PRINTED WITH CARE</span><span>2026</span></div>
-            </div>
-            <div className="floating-note note-one"><span>✳</span><div><b>Print it.</b><small>We'll handle the details.</small></div></div>
-            <div className="floating-note note-two"><span className="note-check"><Check size={16} /></span><div><b>Ready for class</b><small>One less thing to worry about.</small></div></div>
-            <div className="visual-caption">YOUR WORK, PRESENTED WELL.</div>
-          </div>
-        </section>
+        <HeroSection onPrint={() => openOrder('Printing')} onExplore={() => scrollTo('shop')} />
 
+        <TrustStrip />
         <TrustStrip />
 
         <DocumentStudio onUseCover={(file) => { if (file) { setGeneratedCover(file); flash('Cover page created. Choose “Cover page + PDF assignment” when placing your print order.'); } else setGeneratedCover(null); }} />
 
-        <section className="section-wrap services-section" id="services">
-          <div className="section-heading">
-            <div><div className="eyebrow">WHAT WE CAN DO FOR YOU</div><h2>Print work. <em>Less worry.</em></h2></div>
-            <p>All the essentials for your academic journey, brought together in one simple place.</p>
-          </div>
-          <div className="service-grid">
-            {services.map(({ icon: Icon, title, type, text }, index) => (
-              <article className="service-card" key={title}>
-                <div className="service-icon">{<Icon size={23} />}</div>
-                <span className="service-number">0{index + 1}</span>
-                <h3>{title}</h3><p>{text}</p>
-                <p className="service-rate">{serviceRate(type, prices)}</p>
-                <button className="text-link" onClick={() => openOrder(type)}>Request service <ArrowRight size={15} /></button>
-              </article>
-            ))}
-          </div>
-        </section>
+        <ServicesSection prices={prices} onRequest={openOrder} />
 
         <section className="shop-section" id="shop">
           <div className="section-wrap">
@@ -362,16 +311,9 @@ export default function App() {
           </div>
         </section>
 
-        <section className="print-cta section-wrap">
-          <div className="cta-icon"><UploadCloud size={29} /></div>
-          <div><div className="eyebrow">HAVE A DOCUMENT READY?</div><h2>Your assignment. <em>Our next job.</em></h2><p>Prepare your PDF or Word document and start a print request.</p></div>
-          <button className="button button-white" onClick={() => openOrder('Printing')}>Start a print order <ArrowRight size={17} /></button>
-        </section>
+        <PrintCallout onPrint={() => openOrder('Printing')} />
 
-        <section className="section-wrap how-section">
-          <div className="section-heading"><div><div className="eyebrow">A SIMPLE WAY TO GET IT DONE</div><h2>Three steps. <em>That's it.</em></h2></div></div>
-          <div className="steps-grid"><div><span>01</span><h3>Choose your service</h3><p>Select printing, binding or the supplies you need.</p></div><div><span>02</span><h3>Send your details</h3><p>Share your document or add products to your bag.</p></div><div><span>03</span><h3>Follow your order</h3><p>Keep your tracking reference handy and stay updated.</p></div></div>
-        </section>
+        <HowItWorksSection />
       </main>
 
       <StoreFooter onSupport={() => setModal("support")} />
