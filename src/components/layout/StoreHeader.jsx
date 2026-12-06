@@ -3,7 +3,8 @@ import { Menu, Search, ShoppingBag, X, Sparkles } from 'lucide-react';
 
 export default function StoreHeader({ mobileMenu, setMobileMenu, scrollTo, setModal, cartCount }) {
   return (
-          <div className="announcement"><Sparkles size={14} /> Your campus essentials, made simple <span>·</span> Friendly student prices</div>
+    <>
+      <div className="announcement"><Sparkles size={14} /> Your campus essentials, made simple <span>·</span> Friendly student prices</div>
           <header className="header">
             <a className="brand" href="#home" onClick={(e) => { e.preventDefault(); scrollTo('home'); }}>
               <span className="brand-mark"><img src="https://journals.udom.ac.tz/public/site/logo_udom.png" alt="Official University of Dodoma logo" /></span>
@@ -21,6 +22,7 @@ export default function StoreHeader({ mobileMenu, setMobileMenu, scrollTo, setMo
               <button className="icon-button" aria-label="Search products" onClick={() => scrollTo('shop')}><Search size={19} /></button>
               <button className="cart-button" onClick={() => setModal('cart')}><ShoppingBag size={18} /><span>My bag</span><b>{cartCount}</b></button>
             </div>
-          </header>
+      </header>
+    </>
   );
 }
