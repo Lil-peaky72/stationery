@@ -6,7 +6,6 @@ import PushNotifications from './PushNotifications.jsx';
 import OrderStats from './components/admin/OrderStats.jsx';
 import PrinterConnectionPanel from './components/admin/PrinterConnectionPanel.jsx';
 import OrderTable from './components/admin/OrderTable.jsx';
-import { formatTZS } from './lib/pricing.js';
 import { findDuplicates, isCancellable } from './lib/duplicates.js';
 import './admin.css';
 
@@ -23,13 +22,6 @@ const TOKEN_KEY = 'stationery_print_token';
 const formatDate = (value) => new Date(value).toLocaleString('en-GB', {
   timeZone: 'Africa/Dar_es_Salaam', dateStyle: 'medium', timeStyle: 'short'
 });
-
-const money = formatTZS;
-
-function itemsSummary(items) {
-  if (!Array.isArray(items) || items.length === 0) return '';
-  return items.map((item) => item.quantity + ' × ' + item.name).join(', ');
-}
 
 async function agentRequest(path, token, { method = 'GET', body, timeout = 15000 } = {}) {
   const response = await fetch(AGENT_URL + path, {
