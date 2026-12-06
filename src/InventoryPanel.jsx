@@ -8,6 +8,7 @@ import {
 import './inventory.css';
 import { ProductForm, StockForm } from './components/inventory/ProductForms.jsx';
 import { ProductTable, sortRows } from './components/inventory/ProductTable.jsx';
+import InventorySummaryCards from './components/inventory/InventorySummaryCards.jsx';
 import MovementHistory from './components/inventory/MovementHistory.jsx';
 
 const fmt = (value) => Math.round(Number(value) || 0).toLocaleString('en-US');
@@ -130,11 +131,7 @@ export default function InventoryPanel({ notify }) {
             <button type="button" className="admin-primary" onClick={() => setPanel({ type: 'add' })}>Add product</button>
           </div>
         </div>
-        <div className="iv-cards">
-          {cards.map(([label, value, hint, tone]) => (
-            <div key={label} className={'iv-card' + (tone ? ' ' + tone : '')}><small>{label}</small><strong>{value}</strong><span>{hint}</span></div>
-          ))}
-        </div>
+        <InventorySummaryCards cards={cards} />
         {attention.length > 0 && (
           <div className="iv-alert" role="status">
             <strong>{attention.length === 1 ? '1 product needs restocking' : `${attention.length} products need restocking`}</strong>
