@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import './document-studio.css';
 import DocumentStudioHeader from './components/documents/DocumentStudioHeader.jsx';
 import DocumentDetailsForm from './components/documents/DocumentDetailsForm.jsx';
@@ -18,6 +17,7 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
 
   async function generateCoverPdf() {
     try {
+      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
       const pdf = await PDFDocument.create();
       const page = pdf.addPage([595.28, 841.89]);
       const regular = await pdf.embedFont(StandardFonts.Helvetica);
