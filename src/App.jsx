@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import OrderUpdates from './OrderUpdates.jsx';
+import StoreHeader from './components/layout/StoreHeader.jsx';
+import TrustStrip from './components/layout/TrustStrip.jsx';
+import StoreFooter from './components/layout/StoreFooter.jsx';
 import { supabase } from './lib/supabase.js';
 import DocumentStudio from './DocumentStudio.jsx';
 import { combineCoverAndAssignment } from './lib/pdf-combine.js';
@@ -8,8 +11,7 @@ import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, clampInt, form
 import { DOCUMENT_ACCEPT, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, countDocumentPages, documentExtension, isAllowedDocument, storagePathFor } from './lib/documents.js';
 import {
   ArrowRight, BookOpen, Check, ChevronDown, Clock3, FileText,
-  Headphones, Menu, Minus, Plus, Printer, Search, ShieldCheck,
-  ShoppingBag, ShoppingCart, Sparkles, UploadCloud, X, ClipboardList
+  Headphones, Minus, Plus, Printer, Search, ShoppingCart, Sparkles, UploadCloud, X, ClipboardList
 } from 'lucide-react';
 
 
@@ -283,25 +285,7 @@ export default function App() {
 
   return (
     <div className="site-shell">
-      <div className="announcement"><Sparkles size={14} /> Your campus essentials, made simple <span>·</span> Friendly student prices</div>
-      <header className="header">
-        <a className="brand" href="#home" onClick={(e) => { e.preventDefault(); scrollTo('home'); }}>
-          <span className="brand-mark"><img src="https://journals.udom.ac.tz/public/site/logo_udom.png" alt="Official University of Dodoma logo" /></span>
-          <span>stationery<span className="brand-dot">.</span><small>PRINT · BIND · SUPPLY</small></span>
-        </a>
-        <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation">{mobileMenu ? <X /> : <Menu />}</button>
-        <nav className={mobileMenu ? 'nav-links nav-open' : 'nav-links'}>
-          <button onClick={() => scrollTo('home')}>Home</button>
-          <button onClick={() => scrollTo('services')}>Printing services</button>
-          <button onClick={() => scrollTo('document-studio')}>Document editor</button>
-          <button onClick={() => scrollTo('shop')}>Stationery shop</button>
-          <button onClick={() => setModal('track')}>Track order</button>
-        </nav>
-        <div className="header-actions">
-          <button className="icon-button" aria-label="Search products" onClick={() => scrollTo('shop')}><Search size={19} /></button>
-          <button className="cart-button" onClick={() => setModal('cart')}><ShoppingBag size={18} /><span>My bag</span><b>{cartCount}</b></button>
-        </div>
-      </header>
+      <StoreHeader mobileMenu={mobileMenu} setMobileMenu={setMobileMenu} scrollTo={scrollTo} setModal={setModal} cartCount={cartCount} />
 
       <main>
         <section className="hero section-wrap" id="home">
@@ -331,11 +315,7 @@ export default function App() {
           </div>
         </section>
 
-        <section className="trust-strip">
-          <div><ShieldCheck size={19} /><span>Careful document handling</span></div>
-          <div><Clock3 size={19} /><span>Convenient order tracking</span></div>
-          <div><Headphones size={19} /><span>Friendly student support</span></div>
-        </section>
+        <TrustStrip />
 
         <DocumentStudio onUseCover={(file) => { if (file) { setGeneratedCover(file); flash('Cover page created. Choose “Cover page + PDF assignment” when placing your print order.'); } else setGeneratedCover(null); }} />
 
@@ -396,9 +376,7 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="footer">
-        <div className="section-wrap footer-inner"><div className="brand footer-brand"><span className="brand-mark"><img src="https://journals.udom.ac.tz/public/site/logo_udom.png" alt="University of Dodoma official logo" /></span><span>stationery<span className="brand-dot">.</span><small>PRINT · BIND · SUPPLY</small></span></div><p>Helping students get their best work out into the world.</p><div className="footer-bottom"><span>© 2026 Stationery. Built for students.</span><button onClick={() => setModal('support')}>Need help? Contact support <ArrowRight size={14} /></button></div></div>
-      </footer>
+      <StoreFooter onSupport={() => setModal("support")} />
 
       {notice && <div className="toast"><Check size={16} />{notice}</div>}
 
