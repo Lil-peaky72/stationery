@@ -3,6 +3,8 @@ import OrderUpdates from './OrderUpdates.jsx';
 import StoreHeader from './components/layout/StoreHeader.jsx';
 import TrustStrip from './components/layout/TrustStrip.jsx';
 import StoreFooter from './components/layout/StoreFooter.jsx';
+import ProductCatalogue from './components/shop/ProductCatalogue.jsx';
+import CartContents from './components/shop/CartContents.jsx';
 import { supabase } from './lib/supabase.js';
 import DocumentStudio from './DocumentStudio.jsx';
 import { combineCoverAndAssignment } from './lib/pdf-combine.js';
@@ -11,7 +13,7 @@ import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, clampInt, form
 import { DOCUMENT_ACCEPT, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, countDocumentPages, documentExtension, isAllowedDocument, storagePathFor } from './lib/documents.js';
 import {
   ArrowRight, BookOpen, Check, ChevronDown, Clock3, FileText,
-  Headphones, Minus, Plus, Printer, Search, ShoppingCart, Sparkles, UploadCloud, X, ClipboardList
+  Headphones, Printer, Search, Sparkles, UploadCloud, X, ClipboardList
 } from 'lucide-react';
 
 
@@ -343,23 +345,18 @@ export default function App() {
               <div><div className="eyebrow">THE LITTLE THINGS THAT HELP YOU GO FAR</div><h2>Stock up for <em>success.</em></h2></div>
               <p>Useful study supplies selected with students in mind.</p>
             </div>
-            <div className="shop-toolbar">
-              <div className="category-list">
-                {categories.map((category) => <button key={category} className={activeCategory === category ? 'category active' : 'category'} onClick={() => setActiveCategory(category)}>{category}</button>)}
-              </div>
-              <label className="search-field"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find an item..." /></label>
-            </div>
-            {catalogueStatus === 'error' && <div className="empty-state" role="alert">We could not load the product list, so prices are not shown. <button type="button" className="category active" onClick={retryCatalogue}>Try again</button></div>}
-            {catalogueStatus === 'loading' && <div className="empty-state" role="status">Loading products…</div>}
-            <div className="product-grid">
-              {catalogueStatus === 'ready' && visibleProducts.map((product) => (
-                <article className="product-card" key={product.id}>
-                  <div className={'product-art art-' + product.id}>{product.image ? <img className="product-image" src={product.image} alt={product.name} loading="lazy" /> : <span className="product-emoji">{product.icon}</span>}<span className="product-tag">{product.tag}</span></div>
-                  <div className="product-info"><div><h3>{product.name}</h3><p>{product.detail}</p></div><div className="product-buy"><b>{money(product.price)}</b><button aria-label={'Add ' + product.name + ' to bag'} onClick={() => addToCart(product)}><Plus size={18} /></button></div></div>
-                </article>
-              ))}
-              {catalogueStatus === 'ready' && visibleProducts.length === 0 && <div className="empty-state">No items match your search. Try another name or category.</div>}
-            </div>
+            <ProductCatalogue
+              categories={categories}
+              activeCategory={activeCategory}
+              onCategoryChange={setActiveCategory}
+              search={search}
+              onSearchChange={setSearch}
+              status={catalogueStatus}
+              onRetry={retryCatalogue}
+              products={visibleProducts}
+              onAdd={addToCart}
+              formatMoney={money}
+            />
             <p className="price-note">Prices are set by the shop and confirmed when your order is received.</p>
           </div>
         </section>
@@ -383,7 +380,14 @@ export default function App() {
       {modal && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(''); }}>
         <div className="modal-panel">
           <div className="modal-header"><div><span className="eyebrow">STATIONERY / STUDENT SERVICES</span><h2>{modal === 'cart' ? 'Your bag' : modal === 'track' ? 'Track an order' : modal === 'support' ? "We're here to help" : modal === 'order' ? 'Start an order' : 'Your request'}</h2></div><button className="close-modal" onClick={() => setModal('')} aria-label="Close"><X /></button></div>
-          {modal === 'cart' && <div className="cart-content">{cart.length === 0 ? <div className="empty-cart"><ShoppingCart size={32} /><h3>Your bag is waiting</h3><p>Add stationery essentials from the shop to see them here.</p><button className="button button-primary" onClick={() => { setModal(''); scrollTo('shop'); }}>Browse the shop</button></div> : <><div className="cart-items">{cart.map((item) => <div className="cart-row" key={item.id}><span className="cart-emoji">{item.icon}</span><div className="cart-item-name"><b>{item.name}</b><small>{money(item.price)} each</small></div><div className="quantity"><button onClick={() => changeQuantity(item.id, -1)}><Minus size={13} /></button><span>{item.quantity}</span><button onClick={() => changeQuantity(item.id, 1)}><Plus size={13} /></button></div><b>{money(item.price * item.quantity)}</b></div>)}</div><div className="cart-total"><span>Estimated total</span><b>{money(cartTotal)}</b></div><p className="form-hint">Checkout and payment will be connected in a later development phase.</p><button className="button button-primary full-button" onClick={() => { setModal('order'); setOrderType('Stationery purchase'); }}>Continue with request <ArrowRight size={16} /></button></>}</div>}
+          {modal === 'cart' && <CartContents
+            cart={cart}
+            cartTotal={cartTotal}
+            formatMoney={money}
+            onQuantityChange={changeQuantity}
+            onBrowse={() => { setModal(''); scrollTo('shop'); }}
+            onContinue={() => { setModal('order'); setOrderType('Stationery purchase'); }}
+          />}
           {modal === 'order' && <form className="order-form" onSubmit={submitOrder}>
             <p className="form-intro">Tell us what you need and attach your PDF or Word document. Your order and document will be sent securely to the shop.</p>
             <label>What do you need?<select value={orderType} onChange={(e) => setOrderType(e.target.value)}><option>Printing</option><option>Photocopying</option><option>University form</option><option>Binding & finishing</option><option>Stationery purchase</option></select></label>
