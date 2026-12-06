@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { FileText, Printer, RotateCcw } from 'lucide-react';
 import './document-studio.css';
+import DocumentStudioHeader from './components/documents/DocumentStudioHeader.jsx';
+import DocumentDetailsForm from './components/documents/DocumentDetailsForm.jsx';
+import CoverPagePreview from './components/documents/CoverPagePreview.jsx';
 import { DEFAULT_COVER_DETAILS, MAX_GROUP_STUDENTS, MIN_GROUP_STUDENTS, clampGroupStudentCount, createDefaultGroupStudent, createDefaultGroupStudents, splitGroupStudentsForCover } from './config/document.js';
 
 export default function DocumentStudio({ onUseCover = () => {} }) {
@@ -108,63 +110,11 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
 
   return (
     <section className="document-studio section-wrap" id="document-studio">
-      <div className="document-studio-heading">
-        <div>
-          <div className="eyebrow">STUDENT DOCUMENT WORKSPACE</div>
-          <h2>Create your assignment. <em>Print it perfectly.</em></h2>
-          <p>Complete and preview the official UDOM cover page on A4 paper. Upload your assignment separately when placing a print order.</p>
-        </div>
-        <div className="document-actions">
-          <button className="button button-light" onClick={reset}><RotateCcw size={16}/> Reset</button>
-          <button className="button button-light" onClick={generateCoverPdf}><FileText size={16}/> Use cover for print order</button><button className="button button-primary" onClick={() => window.print()}><Printer size={16}/> Print / Save cover PDF</button>
-        </div>
-      </div>
+      <DocumentStudioHeader onReset={reset} onGenerate={generateCoverPdf} />
 
       <div className="document-workspace">
-        <aside className="document-controls">
-          <h3><FileText size={17}/> Cover page details</h3>
-          <p className="document-help">The cover layout is fixed. Only these information fields can be changed.</p>
-          {[
-            ['programme','Programme name'],['course','Course name'],['instructor','Course instructor'],['code','Course code']
-          ].map(([key,label]) => <label className="document-field" key={key}>{label}<input value={details[key]} onChange={e => update(key,e.target.value)} placeholder={label}/></label>)}
-          <label className="document-field">Nature of work<select value={details.nature} onChange={e => changeNature(e.target.value)}><option>INDIVIDUAL ASSIGNMENT</option><option>GROUP ASSIGNMENT</option><option>FIELD REPORT</option><option>RESEARCH REPORT</option><option>COURSEWORK</option></select></label>
-          {details.nature === 'GROUP ASSIGNMENT' ? <>
-            <label className="document-field">Number of group members<input type="number" min={MIN_GROUP_STUDENTS} max={MAX_GROUP_STUDENTS} value={groupStudents.length} onChange={e => changeStudentCount(e.target.value)}/></label>
-            <p className="document-help">Increase the number to add more students. Longer group lists continue on an additional page in the generated PDF.</p>
-            {groupStudents.map((student,index) => <div className="group-student-editor" key={index}>
-              <strong>Student {index + 1}</strong>
-              { [['name','Full name'],['registration','Registration number'],['course','Course short name'],['gender','Gender'],['signature','Signature / initials']].map(([key,label]) => <label className="document-field" key={key}>{label}<input value={student[key]} onChange={e => updateStudent(index,key,e.target.value)} placeholder={label}/></label>)}
-            </div>)}
-          </> : <>
-            { [['name','Student full name'],['registration','Registration number'],['gender','Gender'],['signature','Signature / initials']].map(([key,label]) => <label className="document-field" key={key}>{label}<input value={details[key]} onChange={e => update(key,e.target.value)} placeholder={label}/></label>)}
-            <label className="document-field">Course / programme short name<input value={details.courseShort} onChange={e => update('courseShort',e.target.value)}/></label>
-          </>}
-          <div className="document-tip">Your details update on the cover preview immediately. The programme name and student details are editable. The generated print cover uses the editable details above. Check the PDF before submitting.</div>
-        </aside>
-
-        <div className="document-preview-area">
-          <div className="preview-toolbar">
-            <span>PAGE 1 · A4 COVER PAGE PREVIEW</span>
-            <span className="cover-preview-note">Only the official cover page is editable. Attach your completed assignment separately in the print order.</span>
-          </div>
-          <div className="a4-page cover-page">
-            <div className="cover-inner">
-              <h3>THE UNIVERSITY OF DODOMA</h3>
-              <img className="udom-cover-logo" src="https://journals.udom.ac.tz/public/site/logo_udom.png" alt="Official University of Dodoma emblem" />
-              <h4>{details.college}</h4>
-              <h4>{details.department}</h4>
-              <p><strong>PROGRAMME NAME:</strong> {details.programme}.</p>
-              <p><strong>COURSE NAME:</strong> {details.course || '________________________________'}</p>
-              <p><strong>COURSE INSTRUCTOR:</strong> {details.instructor || '________________________________'}</p>
-              <p><strong>COURSE CODE:</strong> {details.code || '____________'}</p>
-              <p><strong>NATURE OF WORK:</strong> {details.nature}</p>
-              <table className="cover-student-table">
-                <thead><tr><th>NO</th><th>NAME</th><th>REGISTRATION NO</th><th>COURSE</th><th>G</th><th>SIGN</th></tr></thead>
-                <tbody>{(details.nature === 'GROUP ASSIGNMENT' ? groupStudents : [{ name: details.name, registration: details.registration, course: details.courseShort, gender: details.gender, signature: details.signature }]).map((student,index) => <tr key={index}><td>{index + 1}</td><td>{student.name || ' '}</td><td>{student.registration || ' '}</td><td>{student.course || ' '}</td><td>{student.gender || ' '}</td><td>{student.signature || ' '}</td></tr>)}</tbody>
-              </table>
-            </div>
-          </div>
-        </div>
+        <DocumentDetailsForm details={details} groupStudents={groupStudents} update={update} updateStudent={updateStudent} changeNature={changeNature} changeStudentCount={changeStudentCount} />
+        <CoverPagePreview details={details} groupStudents={groupStudents} />
       </div>
     </section>
   );
