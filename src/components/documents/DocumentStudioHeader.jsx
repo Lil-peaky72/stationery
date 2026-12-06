@@ -10,8 +10,8 @@ export default function DocumentStudioHeader({ onReset, onGenerate }) {
           <p>Complete and preview the official UDOM cover page on A4 paper. Upload your assignment separately when placing a print order.</p>
         </div>
         <div className="document-actions">
-          <button className="button button-light" onClick={reset}><RotateCcw size={16}/> Reset</button>
-          <button className="button button-light" onClick={generateCoverPdf}><FileText size={16}/> Use cover for print order</button><button className="button button-primary" onClick={() => window.print()}><Printer size={16}/> Print / Save cover PDF</button>
+          <button className="button button-light" onClick={onReset}><RotateCcw size={16}/> Reset</button>
+          <button className="button button-light" onClick={onGenerate}><FileText size={16}/> Use cover for print order</button><button className="button button-primary" onClick={() => window.print()}><Printer size={16}/> Print / Save cover PDF</button>
         </div>
       </div>
   );
