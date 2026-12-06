@@ -6,6 +6,7 @@ import PushNotifications from './PushNotifications.jsx';
 import OrderStats from './components/admin/OrderStats.jsx';
 import PrinterConnectionPanel from './components/admin/PrinterConnectionPanel.jsx';
 import OrderTable from './components/admin/OrderTable.jsx';
+import AdminPageHeader from './components/admin/AdminPageHeader.jsx';
 import { findDuplicates } from './lib/duplicates.js';
 import './admin.css';
 
@@ -314,22 +315,7 @@ export default function Admin() {
       </header>
 
       <section className="admin-wrap">
-        <div className="admin-heading">
-          <div>
-            <p className="admin-kicker">SHOP OPERATIONS</p>
-            <h1>Orders and printing</h1>
-            <p>Review every order, update its status, and send student PDFs to a printer connected to this Windows computer.</p>
-          </div>
-          {tab === 'orders' && <button className="admin-quiet" onClick={loadOrders}>Refresh queue ↻</button>}
-        </div>
-
-        <nav className="admin-tabs" aria-label="Admin sections">
-          <button type="button" className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}>Orders &amp; printing</button>
-          <button type="button" className={tab === 'analytics' ? 'active' : ''} onClick={() => setTab('analytics')}>Sales analytics</button>
-          <button type="button" className={tab === 'management' ? 'active' : ''} onClick={() => setTab('management')}>Management</button>
-          <button type="button" className={tab === 'inventory' ? 'active' : ''} onClick={() => setTab('inventory')}>Inventory</button>
-          <button type="button" className={tab === 'activity' ? 'active' : ''} onClick={() => setTab('activity')}>Activity log</button>
-        </nav>
+        <AdminPageHeader tab={tab} onTabChange={setTab} onRefresh={loadOrders} />
 
         {tab === 'orders' && <PushNotifications notify={notify} />}
         {tab === 'analytics' && <AdminAnalytics notify={notify} />}
