@@ -121,6 +121,7 @@ Run these files in the Supabase SQL editor, in this order:
 8. `supabase/print-status-history.sql` — optional: logs every order status change so the Printing tab can count print attempts, failures, retries and reprints (adds one table and one trigger on orders; read the header of the file first)
 9. `supabase/inventory.sql` — optional. Adds the Inventory tab's tables (products and stock movements), a stock-recording function and a stock view. Admin-only, safe to re-run. Without it the Inventory tab shows a message asking you to run it.
 10. `supabase/audit-price-changes.sql` — optional. Records every price change (old price, new price, who, when) for the Activity log tab. Append-only, admin-read-only, safe to re-run. It cannot block a price change.
+10b. `supabase/audit-product-price-changes.sql` — optional. Also logs product price edits made in the Inventory tab (run after steps 9 and 10).
 
 11. `supabase/product-catalogue.sql` — the database-controlled shop catalogue (run after steps 4 and 9). Seeds the nine approved products once and makes the database price every stationery order. Re-run it after re-running `inventory.sql`.
 12. `supabase/stationery-customer-notifications.sql` — optional. Tables for customer order-update notifications. Needs the Edge Functions in `docs/order-push-notifications.md`.
