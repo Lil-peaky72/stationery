@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { supabase } from './lib/supabase.js';
-import { dateKey, presetRange, rangeBounds, timeOfDay, todayKey } from './lib/analytics.js';
-import { SOURCE_NAMES, TYPES, loadActivity, loadAllActivity } from './lib/audit.js';
-import './inventory.css';
+import { supabase } from '../../../lib/supabase.js';
+import { dateKey, presetRange, rangeBounds, timeOfDay, todayKey } from '../sales/analytics.js';
+import { SOURCE_NAMES, TYPES, loadActivity, loadAllActivity } from './audit.js';
+import '../inventory/inventory.css';
 import './audit.css';
 
 const PERIODS = [['today', 'Today'], ['week', 'Last 7 days'], ['month30', 'Last 30 days'], ['thisMonth', 'This month'], ['lastMonth', 'Previous month']];
@@ -38,7 +38,7 @@ export default function AuditPanel() {
       const { data: auth } = await supabase.auth.getUser();
       const { start, end } = rangeBounds(range.from, range.to);
       const all = await loadAllActivity(supabase, { start, end, currentId: auth?.user?.id });
-      const { downloadAuditWorkbook } = await import('./lib/exportAudit.js');
+      const { downloadAuditWorkbook } = await import('./exportAudit.js');
       await downloadAuditWorkbook({ events: all.filter((e) => type === 'all' || e.type === type), range });
     } catch (error) { setExportError(error?.message || 'unknown error'); } finally { setExporting(false); }
   }

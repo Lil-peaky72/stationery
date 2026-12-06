@@ -1,12 +1,8 @@
 // Documents a customer can attach to an order: PDF or Word.
 
-export const DOCUMENT_TYPES = {
-  pdf: 'application/pdf',
-  doc: 'application/msword',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-};
+import { DOCUMENT_TYPES, MAX_DOCUMENT_BYTES } from '../../config/business.js';
+export { DOCUMENT_TYPES, MAX_DOCUMENT_BYTES };
 export const DOCUMENT_ACCEPT = '.pdf,.doc,.docx,' + Object.values(DOCUMENT_TYPES).join(',');
-export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
 
 export function documentExtension(name) {
   const match = /\.([A-Za-z0-9]+)$/.exec(String(name || ''));

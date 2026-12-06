@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { supabase } from './lib/supabase.js';
-import { formatTZS } from './lib/pricing.js';
-import { dateKey, presetRange, rangeBounds, timeOfDay, todayKey } from './lib/analytics.js';
+import { supabase } from '../../../lib/supabase.js';
+import { formatTZS } from '../../orders/pricing.js';
+import { dateKey, presetRange, rangeBounds, timeOfDay, todayKey } from '../sales/analytics.js';
 import {
   ADD_REASONS, REMOVE_REASONS, STATUS_FILTERS, STATUS_LABELS, createProduct, describeError, emptyProductForm,
   filterProducts, kindLabel, loadAllMovements, loadMovements, loadStock, needsAttention, productToForm,
   hasShopFields, recordStock, summarizeStock, updateProduct, validateProduct, validateStockChange
-} from './lib/inventory.js';
+} from './inventory.js';
 import './inventory.css';
 
 const fmt = (value) => Math.round(Number(value) || 0).toLocaleString('en-US');
@@ -365,7 +365,7 @@ export default function InventoryPanel({ notify }) {
     try {
       const { start, end } = rangeBounds(range.from, range.to);
       const movements = await loadAllMovements(supabase, { start, end });
-      const { downloadInventoryWorkbook } = await import('./lib/exportInventory.js');
+      const { downloadInventoryWorkbook } = await import('./exportInventory.js');
       await downloadInventoryWorkbook({ products, movements, range });
     } catch (error) {
       notify('Could not create the Excel file: ' + describeError(error).message);

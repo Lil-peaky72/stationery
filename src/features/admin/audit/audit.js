@@ -1,6 +1,6 @@
 // Activity log: one list built from three separate records. Each source is optional, because the matching
 // SQL file may not have been run yet. Nothing here writes to the database.
-import { kindLabel } from './inventory.js';
+import { kindLabel } from '../inventory/inventory.js';
 
 export const TYPES = [
   { id: 'all', label: 'All' },

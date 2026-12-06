@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { enableOrderNotifications, onNewOrderAlert, pushSupported } from './lib/pushNotifications.js';
+import { enableOrderNotifications, onNewOrderAlert, pushSupported } from './pushNotifications.js';
 
 export default function PushNotifications({ notify }) {
   const [configured, setConfigured] = useState(null);

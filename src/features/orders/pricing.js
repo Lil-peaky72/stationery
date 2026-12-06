@@ -1,20 +1,9 @@
-// Price rules shared by the order form and the admin pages.
+// Price rules shared by the order form and the admin pages. The numbers themselves are in config/business.js.
 // The database applies the same rules when an order is saved (supabase/pricing-and-analytics.sql),
 // so a customer cannot change what they are charged.
 
-export const DEFAULT_PRICES = {
-  print_bw: 100,      // printing, black & white, per page
-  print_colour: 200,  // printing, colour, per page
-  copy: 100,          // photocopying, per page
-  form_page: 200,     // other university forms, per page
-  binding: 500        // binding, per document
-};
-
-export const ORDER_TYPES = ['Printing', 'Photocopying', 'University form', 'Binding & finishing', 'Stationery purchase'];
-export const PAGE_BASED_TYPES = ['Printing', 'Photocopying', 'University form'];
-
-export const MAX_COPIES = 100;
-export const MAX_PAGES = 2000;
+import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, ORDER_TYPES, PAGE_BASED_TYPES } from '../../config/business.js';
+export { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, ORDER_TYPES, PAGE_BASED_TYPES };
 
 export function formatTZS(amount) {
   return 'TZS ' + Math.round(Number(amount) || 0).toLocaleString('en-US');

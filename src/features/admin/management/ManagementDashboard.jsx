@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { supabase } from './lib/supabase.js';
-import { formatTZS } from './lib/pricing.js';
-import { dateKey, fetchOrdersInRange } from './lib/analytics.js';
+import { supabase } from '../../../lib/supabase.js';
+import { formatTZS } from '../../orders/pricing.js';
+import { dateKey, fetchOrdersInRange } from '../sales/analytics.js';
 import {
   PRESETS, ageLabel, allowedGranularities, defaultGranularity, durationLabel, fillSeries, fmtNum, loadManagement,
   percentChange, presetRange, previousRange, rangeProblem, shortNumber, todayKey
-} from './lib/management.js';
-import { downloadManagementWorkbook } from './lib/exportManagement.js';
+} from './management.js';
+import { downloadManagementWorkbook } from './exportManagement.js';
 import './management.css';
 
 const GRANULARITY_LABELS = { day: 'Daily', week: 'Weekly', month: 'Monthly' };

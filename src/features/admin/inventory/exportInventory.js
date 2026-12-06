@@ -1,4 +1,4 @@
-import { dateKey, timeOfDay } from './analytics.js';
+import { dateKey, timeOfDay } from '../sales/analytics.js';
 import { STATUS_LABELS, kindLabel } from './inventory.js';
 
 const NAVY = 'FF102B56';

@@ -1,16 +1,16 @@
-import { isPdfPath } from './lib/documents.js';
+import { isPdfPath } from '../documents/documents.js';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import { supabase } from './lib/supabase.js';
-import AdminAnalytics from './AdminAnalytics.jsx';
-import PushNotifications from './PushNotifications.jsx';
-import { formatTZS } from './lib/pricing.js';
-import { findDuplicates, isCancellable } from './lib/duplicates.js';
+import { supabase } from '../../lib/supabase.js';
+import AdminAnalytics from './sales/AdminAnalytics.jsx';
+import PushNotifications from '../notifications/PushNotifications.jsx';
+import { formatTZS } from '../orders/pricing.js';
+import { findDuplicates, isCancellable } from '../orders/duplicates.js';
 import './admin.css';
 
 // Loaded only when the Management tab is opened, so the shop and the orders screen stay as light as before.
-const ManagementDashboard = lazy(() => import('./ManagementDashboard.jsx'));
-const InventoryPanel = lazy(() => import('./InventoryPanel.jsx'));
-const AuditPanel = lazy(() => import('./AuditPanel.jsx'));
+const ManagementDashboard = lazy(() => import('./management/ManagementDashboard.jsx'));
+const InventoryPanel = lazy(() => import('./inventory/InventoryPanel.jsx'));
+const AuditPanel = lazy(() => import('./audit/AuditPanel.jsx'));
 
 const AGENT_URL = 'http://127.0.0.1:4317';
 const STATUSES = ['Pending', 'Printing', 'Printed', 'Failed', 'Ready for collection', 'Completed', 'Cancelled'];

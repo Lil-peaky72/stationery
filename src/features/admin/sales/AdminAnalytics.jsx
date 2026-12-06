@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { supabase } from './lib/supabase.js';
-import { PRESETS, fetchOrdersInRange, presetRange, summarize, todayKey } from './lib/analytics.js';
-import { downloadSalesWorkbook } from './lib/exportExcel.js';
-import { formatTZS } from './lib/pricing.js';
+import { supabase } from '../../../lib/supabase.js';
+import { PRESETS, fetchOrdersInRange, presetRange, summarize, todayKey } from './analytics.js';
+import { downloadSalesWorkbook } from './exportExcel.js';
+import { formatTZS } from '../../orders/pricing.js';
 
 const MAX_RANGE_DAYS = 800;
 

@@ -1,7 +1,7 @@
 // Helpers for the Management dashboard. Pure functions only (no Supabase import), so they are easy to test.
 // Dates are read in Dar es Salaam time (UTC+3, no daylight saving), the same as the Sales analytics tab.
 
-import { addDays, daysBetween, dayLabel, monthLabel, presetRange, rangeBounds, todayKey } from './analytics.js';
+import { addDays, daysBetween, dayLabel, monthLabel, presetRange, rangeBounds, todayKey } from '../sales/analytics.js';
 
 export { presetRange, todayKey, rangeBounds };
 

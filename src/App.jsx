@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import OrderUpdates from './OrderUpdates.jsx';
+import OrderUpdates from './features/notifications/OrderUpdates.jsx';
 import { supabase } from './lib/supabase.js';
-import DocumentStudio from './DocumentStudio.jsx';
-import { combineCoverAndAssignment } from './lib/pdf-combine.js';
-import { cartToOrderItems, categoriesOf, loadCatalogue, syncCart } from './lib/catalogue.js';
-import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, clampInt, formatTZS, mergePrices, priceOrder } from './lib/pricing.js';
-import { DOCUMENT_ACCEPT, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, countDocumentPages, documentExtension, isAllowedDocument, storagePathFor } from './lib/documents.js';
+import DocumentStudio from './features/documents/DocumentStudio.jsx';
+import { combineCoverAndAssignment } from './features/documents/pdf-combine.js';
+import { cartToOrderItems, categoriesOf, loadCatalogue, syncCart } from './features/shop/catalogue.js';
+import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, clampInt, formatTZS, mergePrices, priceOrder } from './features/orders/pricing.js';
+import { DOCUMENT_ACCEPT, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, countDocumentPages, documentExtension, isAllowedDocument, storagePathFor } from './features/documents/documents.js';
 import {
   ArrowRight, BookOpen, Check, ChevronDown, Clock3, FileText,
   Headphones, Menu, Minus, Plus, Printer, Search, ShieldCheck,

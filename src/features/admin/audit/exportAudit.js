@@ -1,4 +1,4 @@
-import { dateKey, timeOfDay } from './analytics.js';
+import { dateKey, timeOfDay } from '../sales/analytics.js';
 import { SOURCE_NAMES } from './audit.js';
 
 const NAVY = 'FF102B56';

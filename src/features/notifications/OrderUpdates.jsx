@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import {
   customerPromptAllowed, customerUpdatesOn, declineCustomerPrompt, disableCustomerUpdates, enableCustomerUpdates, isFirebaseConfigured
-} from './lib/pushNotifications.js';
+} from './pushNotifications.js';
 
 // Optional "tell me when my order changes" prompt. It never asks the browser for permission by itself:
 // only the button below does. Someone who says "No thanks" or blocks notifications is not asked again.
