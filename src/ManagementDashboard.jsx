@@ -11,8 +11,7 @@ import DocumentsTab from './components/admin/management/DocumentsTab.jsx';
 import FinancialTab from './components/admin/management/FinancialTab.jsx';
 import PrintingTab from './components/admin/management/PrintingTab.jsx';
 import OverviewTab from './components/admin/management/OverviewTab.jsx';
-
-const GRANULARITY_LABELS = { day: 'Daily', week: 'Weekly', month: 'Monthly' };
+import ManagementToolbar from './components/admin/management/ManagementToolbar.jsx';
 
 // ---------------------------------------------------------------------------------------
 // Small building blocks
@@ -93,39 +92,21 @@ export default function ManagementDashboard({ notify }) {
 
   return (
     <>
-      <section className="admin-panel">
-        <div className="admin-panel-title">
-          <div>
-            <h2>Management dashboard</h2>
-            <p>Figures come from the order records, so documents and sales stay countable after their files are deleted.</p>
-          </div>
-          <button type="button" className="admin-primary" onClick={exportExcel} disabled={loading || exporting || !data || Boolean(problem)}>
-            {exporting ? 'Preparing Excel…' : 'Download Excel (.xlsx)'}
-          </button>
-        </div>
-
-        <div className="admin-range">
-          <div className="admin-chips" role="group" aria-label="Quick periods">
-            {PRESETS.map((item) => (
-              <button key={item.id} type="button" className={'admin-chip' + (preset === item.id ? ' active' : '')} onClick={() => choosePreset(item.id)}>{item.label}</button>
-            ))}
-          </div>
-          <div className="admin-dates">
-            <label>From<input type="date" value={range.from} max={todayKey()} onChange={(e) => changeDate('from', e.target.value)} /></label>
-            <label>To<input type="date" value={range.to} max={todayKey()} onChange={(e) => changeDate('to', e.target.value)} /></label>
-          </div>
-        </div>
-        {problem && <p className="mg-error" role="alert">{problem}</p>}
-
-        <div className="mg-toolbar">
-          <div className="mg-seg" role="group" aria-label="Chart detail">
-            {['day', 'week', 'month'].map((item) => (
-              <button key={item} type="button" className={granularity === item ? 'active' : ''} disabled={!allowed.includes(item)} onClick={() => setGranularity(item)}>{GRANULARITY_LABELS[item]}</button>
-            ))}
-          </div>
-          {previous && <span className="mg-compare">Compared with {previous.from} to {previous.to} · Dar es Salaam time</span>}
-        </div>
-      </section>
+      <ManagementToolbar
+        preset={preset}
+        range={range}
+        granularity={granularity}
+        allowed={allowed}
+        problem={problem}
+        previous={previous}
+        loading={loading}
+        exporting={exporting}
+        hasData={Boolean(data)}
+        onExport={exportExcel}
+        onChoosePreset={choosePreset}
+        onChangeDate={changeDate}
+        onGranularityChange={setGranularity}
+      />
 
       <nav className="admin-tabs" aria-label="Management sections">
         {tabs.map(([id, label]) => <button key={id} type="button" className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{label}</button>)}
