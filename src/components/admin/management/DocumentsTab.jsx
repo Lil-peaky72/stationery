@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { fillSeries, fmtNum } from '../../../lib/management.js';
 import { BarChart, Kpi, Legend, SortableTable } from './ManagementWidgets.jsx';
 
+const GRANULARITY_LABELS = { day: 'Daily', week: 'Weekly', month: 'Monthly' };
+
 export default function DocumentsTab({ documents, loadedRange, granularity }) {
   const t = documents.totals;
   const series = useMemo(
