@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { dateKey, rangeBounds, summarize } from '../src/lib/analytics.js';
+test('dateKey uses Dar es Salaam calendar date', () => { assert.equal(dateKey('2026-12-06T22:30:00.000Z'), '2026-12-07'); });
+test('rangeBounds uses inclusive local start and exclusive next-day end', () => { assert.deepEqual(rangeBounds('2026-12-01', '2026-12-03'), { start: '2026-12-01T00:00:00+03:00', end: '2026-12-04T00:00:00+03:00' }); });
+test('summarize excludes cancelled and failed orders from sales', () => { const orders = [{ status: 'Pending', total_amount: 1000, order_type: 'Printing', pages: 5, copies: 1, created_at: '2026-12-06T10:00:00Z' }, { status: 'Cancelled', total_amount: 500, order_type: 'Printing', pages: 2, copies: 1, created_at: '2026-12-06T11:00:00Z' }, { status: 'Failed', total_amount: 200, order_type: 'Binding & finishing', pages: 0, copies: 1, created_at: '2026-12-06T12:00:00Z' }]; const result = summarize(orders, '2026-12-06', '2026-12-06'); assert.equal(result.totalOrders, 3); assert.equal(result.salesOrders, 1); assert.equal(result.revenue, 1000); assert.equal(result.excludedOrders, 2); assert.equal(result.pages, 5); });

@@ -2,31 +2,17 @@ import React, { useState } from 'react';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { FileText, Printer, RotateCcw } from 'lucide-react';
 import './document-studio.css';
-
-const initial = {
-  college: 'COLLEGE OF BUSINESS AND ECONOMICS',
-  department: 'DEPARTMENT OF ACCOUNTING AND FINANCE.',
-  programme: 'BACHELOR OF COMMERCE IN FINANCE',
-  course: '',
-  instructor: '',
-  code: '',
-  nature: 'INDIVIDUAL ASSIGNMENT',
-  name: '',
-  registration: '',
-  courseShort: 'BCOM FIN',
-  gender: '',
-  signature: ''
-};
+import { DEFAULT_COVER_DETAILS, MAX_GROUP_STUDENTS, MIN_GROUP_STUDENTS, clampGroupStudentCount, createDefaultGroupStudent, createDefaultGroupStudents } from './config/document.js';
 
 export default function DocumentStudio({ onUseCover = () => {} }) {
-  const [details, setDetails] = useState(initial);
-  const [groupStudents, setGroupStudents] = useState([{ name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }, { name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }]);
+  const [details, setDetails] = useState(() => ({ ...DEFAULT_COVER_DETAILS }));
+  const [groupStudents, setGroupStudents] = useState(() => createDefaultGroupStudents());
 
   const update = (key, value) => { onUseCover(null); setDetails(current => ({ ...current, [key]: value })); };
   const updateStudent = (index, key, value) => { onUseCover(null); setGroupStudents(current => current.map((student, i) => i === index ? { ...student, [key]: value } : student)); };
-  const changeNature = value => { onUseCover(null); update('nature', value); if (value === 'GROUP ASSIGNMENT' && groupStudents.length < 2) setGroupStudents([{ name: '', registration: '', course: details.courseShort, gender: '', signature: '' }, { name: '', registration: '', course: details.courseShort, gender: '', signature: '' }]); };
-  const changeStudentCount = value => { onUseCover(null); const count = Math.max(2, Math.min(50, Number(value) || 2)); setGroupStudents(current => Array.from({ length: count }, (_, i) => current[i] || { name: '', registration: '', course: details.courseShort, gender: '', signature: '' })); };
-  const reset = () => { onUseCover(null); setDetails(initial); setGroupStudents([{ name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }, { name: '', registration: '', course: 'BCOM FIN', gender: '', signature: '' }]); };
+  const changeNature = value => { onUseCover(null); update('nature', value); if (value === 'GROUP ASSIGNMENT' && groupStudents.length < MIN_GROUP_STUDENTS) setGroupStudents(createDefaultGroupStudents(MIN_GROUP_STUDENTS, details.courseShort)); };
+  const changeStudentCount = value => { onUseCover(null); const count = clampGroupStudentCount(value); setGroupStudents(current => Array.from({ length: count }, (_, i) => current[i] || createDefaultGroupStudent(details.courseShort))); };
+  const reset = () => { onUseCover(null); setDetails({ ...DEFAULT_COVER_DETAILS }); setGroupStudents(createDefaultGroupStudents()); };
 
   async function generateCoverPdf() {
     try {
@@ -112,7 +98,7 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
           ].map(([key,label]) => <label className="document-field" key={key}>{label}<input value={details[key]} onChange={e => update(key,e.target.value)} placeholder={label}/></label>)}
           <label className="document-field">Nature of work<select value={details.nature} onChange={e => changeNature(e.target.value)}><option>INDIVIDUAL ASSIGNMENT</option><option>GROUP ASSIGNMENT</option><option>FIELD REPORT</option><option>RESEARCH REPORT</option><option>COURSEWORK</option></select></label>
           {details.nature === 'GROUP ASSIGNMENT' ? <>
-            <label className="document-field">Number of group members<input type="number" min="2" max="50" value={groupStudents.length} onChange={e => changeStudentCount(e.target.value)}/></label>
+            <label className="document-field">Number of group members<input type="number" min={MIN_GROUP_STUDENTS} max={MAX_GROUP_STUDENTS} value={groupStudents.length} onChange={e => changeStudentCount(e.target.value)}/></label>
             <p className="document-help">Increase the number to add more students. Each member gets a row on the cover page.</p>
             {groupStudents.map((student,index) => <div className="group-student-editor" key={index}>
               <strong>Student {index + 1}</strong>
