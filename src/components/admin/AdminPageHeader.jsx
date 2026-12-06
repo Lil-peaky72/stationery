@@ -8,33 +8,23 @@ const TABS = [
   { id: 'activity', label: 'Activity log' }
 ];
 
-export default function AdminPageHeader({ email, onSignOut, tab, onTabChange, onRefresh }) {
+export default function AdminPageHeader({ tab, onTabChange, onRefresh }) {
   return (
     <>
-      <header className="admin-top">
-        <a href="/" className="admin-brand"><img src="https://journals.udom.ac.tz/public/site/logo_udom.png" alt="University of Dodoma official logo" /><span>Stationery Admin</span></a>
+      <div className="admin-heading">
         <div>
-          <span className="admin-user">{email}</span>
-          <button className="admin-quiet" onClick={onSignOut}>Sign out</button>
+          <p className="admin-kicker">SHOP OPERATIONS</p>
+          <h1>Orders and printing</h1>
+          <p>Review every order, update its status, and send student PDFs to a printer connected to this Windows computer.</p>
         </div>
-      </header>
+        {tab === 'orders' && <button className="admin-quiet" onClick={onRefresh}>Refresh queue ↻</button>}
+      </div>
 
-      <section className="admin-wrap">
-        <div className="admin-heading">
-          <div>
-            <p className="admin-kicker">SHOP OPERATIONS</p>
-            <h1>Orders and printing</h1>
-            <p>Review every order, update its status, and send student PDFs to a printer connected to this Windows computer.</p>
-          </div>
-          {tab === 'orders' && <button className="admin-quiet" onClick={onRefresh}>Refresh queue ↻</button>}
-        </div>
-
-        <nav className="admin-tabs" aria-label="Admin sections">
-          {TABS.map(({ id, label }) => (
-            <button key={id} type="button" className={tab === id ? 'active' : ''} onClick={() => onTabChange(id)}>{label}</button>
-          ))}
-        </nav>
-      </section>
+      <nav className="admin-tabs" aria-label="Admin sections">
+        {TABS.map(({ id, label }) => (
+          <button key={id} type="button" className={tab === id ? 'active' : ''} onClick={() => onTabChange(id)}>{label}</button>
+        ))}
+      </nav>
     </>
   );
 }
