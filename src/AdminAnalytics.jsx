@@ -5,6 +5,7 @@ import { downloadSalesWorkbook } from './lib/exportExcel.js';
 import { formatTZS } from './lib/pricing.js';
 import SalesChart from './components/admin/analytics/SalesChart.jsx';
 import BreakdownBars from './components/admin/analytics/BreakdownBars.jsx';
+import AnalyticsRangeControls from './components/admin/analytics/AnalyticsRangeControls.jsx';
 
 const MAX_RANGE_DAYS = 800;
 
@@ -82,17 +83,7 @@ export default function AdminAnalytics({ notify }) {
           </button>
         </div>
 
-        <div className="admin-range">
-          <div className="admin-chips" role="group" aria-label="Quick periods">
-            {PRESETS.map((item) => (
-              <button key={item.id} type="button" className={'admin-chip' + (preset === item.id ? ' active' : '')} onClick={() => choosePreset(item.id)}>{item.label}</button>
-            ))}
-          </div>
-          <div className="admin-dates">
-            <label>From<input type="date" value={range.from} max={todayKey()} onChange={(e) => changeDate('from', e.target.value)} /></label>
-            <label>To<input type="date" value={range.to} max={todayKey()} onChange={(e) => changeDate('to', e.target.value)} /></label>
-          </div>
-        </div>
+        <AnalyticsRangeControls presets={PRESETS} preset={preset} range={range} today={todayKey()} onChoosePreset={choosePreset} onChangeDate={changeDate} />
         {rangeProblem && <p className="admin-error" role="alert">{rangeProblem}</p>}
         {error && <p className="admin-error" role="alert">{error}</p>}
       </section>
