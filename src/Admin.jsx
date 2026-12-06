@@ -306,7 +306,16 @@ export default function Admin() {
 
   return (
     <main className="admin-page">
-      <AdminPageHeader email={session.user.email} onSignOut={signOut} tab={tab} onTabChange={setTab} onRefresh={loadOrders} />
+      <header className="admin-top">
+        <a href="/" className="admin-brand"><img src="https://journals.udom.ac.tz/public/site/logo_udom.png" alt="University of Dodoma official logo" /><span>Stationery Admin</span></a>
+        <div>
+          <span className="admin-user">{session.user.email}</span>
+          <button className="admin-quiet" onClick={signOut}>Sign out</button>
+        </div>
+      </header>
+
+      <section className="admin-wrap">
+        <AdminPageHeader tab={tab} onTabChange={setTab} onRefresh={loadOrders} />
 
         {tab === 'orders' && <PushNotifications notify={notify} />}
         {tab === 'analytics' && <AdminAnalytics notify={notify} />}
