@@ -5,10 +5,10 @@
 // and movements are written only by the database function stationery_record_stock().
 
 export const MAX_QUANTITY = 1000000;
-export const MAX_PRICE = 100000000;
+const MAX_PRICE = 100000000;
 
 // Reasons for a stock change. sign: +1 adds stock, -1 removes it, 0 can go either way (stock count corrections).
-export const KINDS = {
+const KINDS = {
   opening: { label: 'Opening stock', sign: 1 },
   restock: { label: 'Stock received', sign: 1 },
   return_in: { label: 'Customer return', sign: 1 },

@@ -26,7 +26,7 @@ export function mergePrices(rows) {
   return prices;
 }
 
-export function ratePerPage(orderType, colourMode, prices = DEFAULT_PRICES) {
+function ratePerPage(orderType, colourMode, prices = DEFAULT_PRICES) {
   if (orderType === 'Printing') return colourMode === 'Colour' ? prices.print_colour : prices.print_bw;
   if (orderType === 'Photocopying') return prices.copy;
   if (orderType === 'University form') return prices.form_page;
@@ -67,4 +67,13 @@ export function priceOrder({ orderType, pages, copies, colourMode, addBinding },
   }
 
   return { ready: true, lines, total: lines.reduce((sum, line) => sum + line.amount, 0) };
+}
+
+// The "from" prices printed on the service cards.
+export function describeServiceRate(type, prices = DEFAULT_PRICES) {
+  if (type === 'Printing') return `${formatTZS(prices.print_bw)} black & white · ${formatTZS(prices.print_colour)} colour, per page`;
+  if (type === 'Photocopying') return `${formatTZS(prices.copy)} per page`;
+  if (type === 'University form') return `${formatTZS(prices.form_page)} per page`;
+  if (type === 'Binding & finishing') return `${formatTZS(prices.binding)} per document`;
+  return '';
 }

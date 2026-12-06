@@ -1,5 +1,6 @@
 import { isPdfPath } from '../documents/documents.js';
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { ORDER_STATUSES as STATUSES, PRINTABLE_STATUSES, DOCUMENT_BUCKET } from '../../config/business.js';
 import { supabase } from '../../lib/supabase.js';
 import AdminAnalytics from './sales/AdminAnalytics.jsx';
 import PushNotifications from '../notifications/PushNotifications.jsx';
@@ -13,8 +14,6 @@ const InventoryPanel = lazy(() => import('./inventory/InventoryPanel.jsx'));
 const AuditPanel = lazy(() => import('./audit/AuditPanel.jsx'));
 
 const AGENT_URL = 'http://127.0.0.1:4317';
-const STATUSES = ['Pending', 'Printing', 'Printed', 'Failed', 'Ready for collection', 'Completed', 'Cancelled'];
-const PRINTABLE_STATUSES = ['Pending', 'Failed', 'Printed'];
 const TOKEN_KEY = 'stationery_print_token';
 
 const formatDate = (value) => new Date(value).toLocaleString('en-GB', {
@@ -191,7 +190,7 @@ export default function Admin() {
   async function viewPdf(order) {
     // Open the tab first so the browser does not block it as a popup.
     const tab = window.open('', '_blank');
-    const { data, error } = await supabase.storage.from('print-jobs').createSignedUrl(order.file_path, 120);
+    const { data, error } = await supabase.storage.from(DOCUMENT_BUCKET).createSignedUrl(order.file_path, 120);
     if (error || !data?.signedUrl) {
       if (tab) tab.close();
       notify('Could not open the file: ' + (error?.message || 'unknown error'));
@@ -206,7 +205,7 @@ export default function Admin() {
     if (!isPdfPath(order.file_path)) { notify(order.reference + ' is a Word file. Open it, print it from Word, then set the status to Printed.'); return false; }
     if (!printer || !agentToken) { notify('Connect the print agent and choose a printer first.'); return false; }
 
-    const { data: signed, error: signError } = await supabase.storage.from('print-jobs').createSignedUrl(order.file_path, 300);
+    const { data: signed, error: signError } = await supabase.storage.from(DOCUMENT_BUCKET).createSignedUrl(order.file_path, 300);
     if (signError || !signed?.signedUrl) {
       notify('Could not securely access the PDF: ' + (signError?.message || 'unknown error'));
       return false;

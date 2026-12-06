@@ -52,7 +52,7 @@ export function allowedGranularities(range) {
   return allowed;
 }
 
-export function bucketKeys(from, to, granularity) {
+function bucketKeys(from, to, granularity) {
   const keys = [];
   if (granularity === 'day') {
     for (let key = from; key <= to; key = addDays(key, 1)) keys.push(key);

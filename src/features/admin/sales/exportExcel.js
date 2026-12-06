@@ -1,21 +1,14 @@
 import { dateKey, isSale, summarize, timeOfDay } from './analytics.js';
 
-const NAVY = 'FF102B56';
+import { NAVY, downloadWorkbook, styleHeader } from '../excelShared.js';
 const TEAL = 'FF23827E';
 const TZS_FORMAT = '#,##0';
 
 // Excel has no time zones, so dates are written as the Dar es Salaam calendar date.
 const excelDate = (key) => new Date(key + 'T00:00:00Z');
 
-function styleHeader(row) {
-  row.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-  row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
-  row.alignment = { vertical: 'middle', wrapText: true };
-  row.height = 22;
-}
-
 // Builds the report workbook. `ExcelJS` is passed in so the same code runs in the browser and in tests.
-export function buildSalesWorkbook(ExcelJS, orders, { from, to }) {
+function buildSalesWorkbook(ExcelJS, orders, { from, to }) {
   const summary = summarize(orders, from, to);
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Stationery';
@@ -154,23 +147,8 @@ export function buildSalesWorkbook(ExcelJS, orders, { from, to }) {
   return workbook;
 }
 
-export function reportFileName(from, to) {
+function reportFileName(from, to) {
   return from === to ? `stationery-sales_${from}.xlsx` : `stationery-sales_${from}_to_${to}.xlsx`;
 }
 
-// Builds the workbook and downloads it. Excel support is loaded only when the button is pressed.
-export async function downloadSalesWorkbook(orders, range) {
-  const ExcelJS = (await import('exceljs')).default;
-  const workbook = buildSalesWorkbook(ExcelJS, orders, range);
-  const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = reportFileName(range.from, range.to);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
-
+export const downloadSalesWorkbook = (orders, range) => downloadWorkbook((ExcelJS) => buildSalesWorkbook(ExcelJS, orders, range), reportFileName(range.from, range.to));

@@ -1,7 +1,7 @@
 import { dateKey, timeOfDay } from '../sales/analytics.js';
 import { SOURCE_NAMES } from './audit.js';
 
-const NAVY = 'FF102B56';
+import { NAVY, downloadWorkbook } from '../excelShared.js';
 const excelDate = (key) => new Date(key + 'T00:00:00Z');
 
 // One sheet with every logged change in the chosen dates, oldest first so it reads like a ledger.
@@ -33,14 +33,6 @@ export function buildAuditWorkbook(ExcelJS, { events, range }) {
   return workbook;
 }
 
-export const auditFileName = (from, to) => `stationery-activity_${from}_to_${to}.xlsx`;
+const auditFileName = (from, to) => `stationery-activity_${from}_to_${to}.xlsx`;
 
-export async function downloadAuditWorkbook(report) {
-  const ExcelJS = (await import('exceljs')).default;
-  const buffer = await buildAuditWorkbook(ExcelJS, report).xlsx.writeBuffer();
-  const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  const link = document.createElement('a');
-  link.href = url; link.download = auditFileName(report.range.from, report.range.to);
-  document.body.appendChild(link); link.click(); link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+export const downloadAuditWorkbook = (report) => downloadWorkbook((ExcelJS) => buildAuditWorkbook(ExcelJS, report), auditFileName(report.range.from, report.range.to));

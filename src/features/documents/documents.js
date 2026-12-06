@@ -11,7 +11,6 @@ export function documentExtension(name) {
 
 export const isAllowedDocument = (file) => Boolean(file && DOCUMENT_TYPES[documentExtension(file.name)]);
 export const isPdfPath = (path) => /\.pdf$/i.test(String(path || ''));
-export const isWordPath = (path) => /\.docx?$/i.test(String(path || ''));
 
 // "STN-ABC123DEF0/my_notes.docx": the order reference, then a safe copy of the file name.
 export function storagePathFor(reference, fileName) {

@@ -2,10 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import OrderUpdates from './features/notifications/OrderUpdates.jsx';
 import { supabase } from './lib/supabase.js';
 import DocumentStudio from './features/documents/DocumentStudio.jsx';
-import { combineCoverAndAssignment } from './features/documents/pdf-combine.js';
-import { cartToOrderItems, categoriesOf, loadCatalogue, syncCart } from './features/shop/catalogue.js';
-import { DEFAULT_PRICES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, clampInt, formatTZS, mergePrices, priceOrder } from './features/orders/pricing.js';
-import { DOCUMENT_ACCEPT, DOCUMENT_TYPES, MAX_DOCUMENT_BYTES, countDocumentPages, documentExtension, isAllowedDocument, storagePathFor } from './features/documents/documents.js';
+import { COLOUR_MODES, MAX_COPIES, MAX_PAGES, PAGE_BASED_TYPES, PAPER_SIZES, SERVICE_CARDS, SHOP, STATIONERY_ORDER_TYPE } from './config/business.js';
+import { DEFAULT_PRICES, describeServiceRate, formatTZS, mergePrices, priceOrder } from './features/orders/pricing.js';
+import { placeOrder } from './features/orders/submitOrder.js';
+import { trackOrder as lookUpOrder } from './features/orders/trackOrder.js';
+import { DOCUMENT_ACCEPT } from './features/documents/documents.js';
+import { readPageCount } from './features/documents/pageCountNote.js';
+import { addToCart as addLine, cartTotal as bagTotal, changeQuantity as changeLine } from './features/shop/cart.js';
+import { categoriesOf, loadCatalogue, syncCart } from './features/shop/catalogue.js';
 import {
   ArrowRight, BookOpen, Check, ChevronDown, Clock3, FileText,
   Headphones, Menu, Minus, Plus, Printer, Search, ShieldCheck,
@@ -13,23 +17,8 @@ import {
 } from 'lucide-react';
 
 
-const services = [
-  { icon: Printer, title: 'Document printing', type: 'Printing', text: 'Clear black & white or colour prints for notes, reports and coursework.' },
-  { icon: FileText, title: 'Photocopying', type: 'Photocopying', text: 'Sharp, reliable copies for class materials and important documents.' },
-  { icon: ClipboardList, title: 'University forms', type: 'University form', text: 'Registration, clearance and other university forms printed neatly and ready to submit.' },
-  { icon: BookOpen, title: 'Binding & finishing', type: 'Binding & finishing', text: 'Neat spiral, comb and premium finishes for assignments and projects.' }
-];
-
-function serviceRate(type, prices) {
-  if (type === 'Printing') return `${formatTZS(prices.print_bw)} black & white · ${formatTZS(prices.print_colour)} colour, per page`;
-  if (type === 'Photocopying') return `${formatTZS(prices.copy)} per page`;
-  if (type === 'University form') return `${formatTZS(prices.form_page)} per page`;
-  if (type === 'Binding & finishing') return `${formatTZS(prices.binding)} per document`;
-  return '';
-}
-
-const PAPER_SIZES = ['A4', 'A3', 'Letter', 'Legal'];
-const COLOUR_MODES = ['Black & white', 'Colour'];
+const SERVICE_ICONS = { 'Printing': Printer, 'Photocopying': FileText, 'University form': ClipboardList, 'Binding & finishing': BookOpen };
+const services = SERVICE_CARDS.map((card) => ({ ...card, icon: SERVICE_ICONS[card.type] }));
 
 const money = formatTZS;
 
@@ -104,40 +93,22 @@ export default function App() {
     if (!file) { setPagesNote(''); return; }
     setCountingPages(true);
     setPagesNote('Counting pages…');
-    const { pages: count, kind } = await countDocumentPages(file);
+    const { pages: counted, note } = await readPageCount(file);
     setCountingPages(false);
-    if (count) {
-      setPages(String(Math.min(count, MAX_PAGES)));
-      const noun = count === 1 ? 'page' : 'pages';
-      setPagesNote(count > MAX_PAGES
-        ? `This document has ${count} pages. Please contact the shop for very large jobs.`
-        : kind === 'docx'
-          ? `Word says your document has ${count} ${noun}. Please check this is right. You can change it.`
-          : `${count} ${noun} found in your PDF. You can change this if needed.`);
-    } else if (kind === 'doc') {
-      setPagesNote('Please type the number of pages. (Tip: saving your file as .docx or PDF lets us count them for you.)');
-    } else {
-      setPagesNote('We could not count the pages automatically. Please type the number of pages.');
-    }
+    if (counted) setPages(counted);
+    setPagesNote(note);
   }
 
-  const cartTotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const cartTotal = bagTotal(cart);
 
   function addToCart(product) {
-    setCart((current) => {
-      const found = current.find((item) => item.id === product.id);
-      return found
-        ? current.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item)
-        : [...current, { ...product, quantity: 1 }];
-    });
+    setCart((current) => addLine(current, product));
     setNotice(product.name + ' added to your bag');
     window.setTimeout(() => setNotice(''), 2400);
   }
 
   function changeQuantity(id, amount) {
-    setCart((current) => current
-      .map((item) => item.id === id ? { ...item, quantity: item.quantity + amount } : item)
-      .filter((item) => item.quantity > 0));
+    setCart((current) => changeLine(current, id, amount));
   }
 
   function flash(message, duration = 4000) {
@@ -147,107 +118,20 @@ export default function App() {
 
   async function submitOrder(event) {
     event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-
+    const formData = new FormData(event.currentTarget);
     // Hidden field that real customers never see; simple bots tend to fill it in.
-    if (fields.get('contact_fax_hp')) return;
+    if (formData.get('contact_fax_hp')) return;
 
-    const uploadedFile = fields.get('document_file');
-    let documentFile = uploadedFile instanceof File && uploadedFile.size > 0 ? uploadedFile : null;
-    const hasFile = orderType !== 'Stationery purchase' && Boolean(documentFile);
-
-    if (orderType === 'Printing' && !hasFile) {
-      flash('Please attach the document you want printed.');
-      return;
-    }
-    if (orderType === 'Printing' && submissionMode === 'cover_and_assignment') {
-      if (!generatedCover) { flash('First create your cover page using the Document Workspace button above.'); return; }
-      if (!documentFile || !/\.pdf$/i.test(documentFile.name)) { flash('Cover-page mode currently requires a PDF assignment.'); return; }
-      try { documentFile = await combineCoverAndAssignment(generatedCover, documentFile); }
-      catch (error) { console.error('PDF combination failed', error); flash('Could not combine the cover and assignment. Please check that the PDF is not damaged or password-protected.'); return; }
-    }
-    if (orderType !== 'Stationery purchase' && !quote.ready) {
-      flash('Please enter the number of pages so we can work out your cost.');
-      return;
-    }
-    if (hasFile) {
-      if (!isAllowedDocument(documentFile)) { flash('Please attach a PDF or Word document (.pdf, .doc or .docx).'); return; }
-      if (documentFile.size > MAX_DOCUMENT_BYTES) { flash('The document must be 20 MB or smaller.'); return; }
-    }
-
-    const groupMembers = customerType === 'Group' ? Array.from({ length: groupMemberCount }, (_, index) => ({
-      full_name: String(fields.get(`member_name_${index}`) || '').trim(),
-      registration_number: String(fields.get(`member_registration_${index}`) || '').trim(),
-      phone: String(fields.get(`member_phone_${index}`) || '').trim()
-    })) : [];
-    const orderDetails = [
-      String(fields.get('details') || '').trim(),
-      orderType === 'Printing' ? (submissionMode === 'cover_and_assignment' ? 'DOCUMENT MODE: Generated UDOM cover + PDF assignment (combined PDF)' : 'DOCUMENT MODE: Complete uploaded document (unchanged)') : '',
-      customerType === 'Group'
-        ? `GROUP ORDER (${groupMembers.length} MEMBERS)\n${groupMembers.map((m, i) => `${i + 1}. ${m.full_name} | ${m.registration_number} | ${m.phone}`).join('\n')}`
-        : 'INDIVIDUAL ORDER'
-    ].filter(Boolean).join('\n\n');
-
-    setSavingOrder(true);
-    const reference = 'STN-' + crypto.randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase();
-
-    let filePath = null;
-    if (hasFile) {
-      filePath = storagePathFor(reference, documentFile.name);
-      const { error: uploadError } = await supabase.storage
-        .from('print-jobs')
-        .upload(filePath, documentFile, { contentType: DOCUMENT_TYPES[documentExtension(documentFile.name)], upsert: false });
-      if (uploadError) {
-        console.error('Document upload failed', uploadError);
-        setSavingOrder(false);
-        flash('Could not upload your document. Please try again, or send it as a PDF.');
-        return;
-      }
-    }
-
-    const order = {
-      reference,
-      customer_name: String(fields.get('customer_name') || '').trim(),
-      registration_number: String(fields.get('registration_number') || '').trim() || null,
-      phone: String(fields.get('phone') || '').trim(),
-      order_type: orderType,
-      details: orderDetails || null,
-      // Only product and quantity are sent. The database looks up the real prices and works out the total.
-      items: orderType === 'Stationery purchase' ? cartToOrderItems(cart) : [],
-      total_amount: orderType === 'Stationery purchase' ? cartTotal : quote.total
-    };
-
-    if (orderType !== 'Stationery purchase') {
-      order.copies = clampInt(copies, 1, MAX_COPIES, 1);
-      if (PAGE_BASED_TYPES.includes(orderType)) {
-        order.pages = clampInt(billablePages, 1, MAX_PAGES, 1);
-        order.add_binding = addBinding;
-      }
-      if (orderType === 'Printing' || orderType === 'University form') order.paper_size = PAPER_SIZES.includes(paperSize) ? paperSize : 'A4';
-      if (orderType === 'Printing') order.colour_mode = COLOUR_MODES.includes(colourMode) ? colourMode : 'Black & white';
-    }
-    if (hasFile) {
-      order.file_path = filePath;
-      order.file_name = documentFile.name.slice(0, 200);
-      order.mime_type = DOCUMENT_TYPES[documentExtension(documentFile.name)];
-    }
-
-    let { error } = await supabase.from('orders').insert(order);
-    if (error && ['42501', 'PGRST204', '42703'].includes(error.code) && order.copies !== undefined) {
-      // The database has not been updated for print options or page counts yet
-      // (supabase/printing-hardening.sql and supabase/pricing-and-analytics.sql).
-      // Save the order without them rather than losing it.
-      const { copies: _c, paper_size: _p, colour_mode: _m, pages: _g, add_binding: _b, ...basicOrder } = order;
-      ({ error } = await supabase.from('orders').insert(basicOrder));
-    }
+    const result = await placeOrder(supabase, {
+      fields: Object.fromEntries(formData),
+      uploadedFile: formData.get('document_file'),
+      state: { orderType, submissionMode, generatedCover, customerType, groupMemberCount, cart, quote, copies, billablePages, addBinding, paperSize, colourMode },
+      onSaving: () => setSavingOrder(true)
+    });
     setSavingOrder(false);
-    if (error) {
-      console.error('Order could not be saved', error);
-      flash(error.code === '22023' && error.message ? error.message : 'Could not save your order. Please try again. (' + (error.code || 'error') + ')', 7000);
-      return;
-    }
-    setLastOrderReference(reference);
-    setLastOrderPhone(order.phone || '');
+    if (!result.ok) { flash(result.message, result.duration); return; }
+    setLastOrderReference(result.reference);
+    setLastOrderPhone(result.phone);
     setCart([]);
     setModal('submitted');
   }
@@ -256,13 +140,8 @@ export default function App() {
     event.preventDefault();
     setTrackingLoading(true);
     setTrackingResult(null);
-    const { data, error } = await supabase.rpc('track_stationery_order', {
-      order_reference: trackingReference.trim().toUpperCase()
-    });
+    setTrackingResult(await lookUpOrder(supabase, trackingReference));
     setTrackingLoading(false);
-    setTrackingResult(error || !data?.length
-      ? { error: 'No order was found with that reference.' }
-      : data[0]);
   }
 
   function openOrder(type) {
@@ -283,11 +162,11 @@ export default function App() {
 
   return (
     <div className="site-shell">
-      <div className="announcement"><Sparkles size={14} /> Your campus essentials, made simple <span>·</span> Friendly student prices</div>
+      <div className="announcement"><Sparkles size={14} /> {SHOP.announcement} <span>·</span> {SHOP.announcementNote}</div>
       <header className="header">
         <a className="brand" href="#home" onClick={(e) => { e.preventDefault(); scrollTo('home'); }}>
-          <span className="brand-mark"><img src="https://journals.udom.ac.tz/public/site/logo_udom.png" alt="Official University of Dodoma logo" /></span>
-          <span>stationery<span className="brand-dot">.</span><small>PRINT · BIND · SUPPLY</small></span>
+          <span className="brand-mark"><img src={SHOP.logoUrl} alt={SHOP.logoAlt} /></span>
+          <span>{SHOP.name}<span className="brand-dot">.</span><small>{SHOP.tagline}</small></span>
         </a>
         <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation">{mobileMenu ? <X /> : <Menu />}</button>
         <nav className={mobileMenu ? 'nav-links nav-open' : 'nav-links'}>
@@ -350,7 +229,7 @@ export default function App() {
                 <div className="service-icon">{<Icon size={23} />}</div>
                 <span className="service-number">0{index + 1}</span>
                 <h3>{title}</h3><p>{text}</p>
-                <p className="service-rate">{serviceRate(type, prices)}</p>
+                <p className="service-rate">{describeServiceRate(type, prices)}</p>
                 <button className="text-link" onClick={() => openOrder(type)}>Request service <ArrowRight size={15} /></button>
               </article>
             ))}
@@ -397,7 +276,7 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        <div className="section-wrap footer-inner"><div className="brand footer-brand"><span className="brand-mark"><img src="https://journals.udom.ac.tz/public/site/logo_udom.png" alt="University of Dodoma official logo" /></span><span>stationery<span className="brand-dot">.</span><small>PRINT · BIND · SUPPLY</small></span></div><p>Helping students get their best work out into the world.</p><div className="footer-bottom"><span>© 2026 Stationery. Built for students.</span><button onClick={() => setModal('support')}>Need help? Contact support <ArrowRight size={14} /></button></div></div>
+        <div className="section-wrap footer-inner"><div className="brand footer-brand"><span className="brand-mark"><img src={SHOP.logoUrl} alt="University of Dodoma official logo" /></span><span>{SHOP.name}<span className="brand-dot">.</span><small>{SHOP.tagline}</small></span></div><p>Helping students get their best work out into the world.</p><div className="footer-bottom"><span>© 2026 Stationery. Built for students.</span><button onClick={() => setModal('support')}>Need help? Contact support <ArrowRight size={14} /></button></div></div>
       </footer>
 
       {notice && <div className="toast"><Check size={16} />{notice}</div>}
@@ -405,10 +284,10 @@ export default function App() {
       {modal && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(''); }}>
         <div className="modal-panel">
           <div className="modal-header"><div><span className="eyebrow">STATIONERY / STUDENT SERVICES</span><h2>{modal === 'cart' ? 'Your bag' : modal === 'track' ? 'Track an order' : modal === 'support' ? "We're here to help" : modal === 'order' ? 'Start an order' : 'Your request'}</h2></div><button className="close-modal" onClick={() => setModal('')} aria-label="Close"><X /></button></div>
-          {modal === 'cart' && <div className="cart-content">{cart.length === 0 ? <div className="empty-cart"><ShoppingCart size={32} /><h3>Your bag is waiting</h3><p>Add stationery essentials from the shop to see them here.</p><button className="button button-primary" onClick={() => { setModal(''); scrollTo('shop'); }}>Browse the shop</button></div> : <><div className="cart-items">{cart.map((item) => <div className="cart-row" key={item.id}><span className="cart-emoji">{item.icon}</span><div className="cart-item-name"><b>{item.name}</b><small>{money(item.price)} each</small></div><div className="quantity"><button onClick={() => changeQuantity(item.id, -1)}><Minus size={13} /></button><span>{item.quantity}</span><button onClick={() => changeQuantity(item.id, 1)}><Plus size={13} /></button></div><b>{money(item.price * item.quantity)}</b></div>)}</div><div className="cart-total"><span>Estimated total</span><b>{money(cartTotal)}</b></div><p className="form-hint">Checkout and payment will be connected in a later development phase.</p><button className="button button-primary full-button" onClick={() => { setModal('order'); setOrderType('Stationery purchase'); }}>Continue with request <ArrowRight size={16} /></button></>}</div>}
+          {modal === 'cart' && <div className="cart-content">{cart.length === 0 ? <div className="empty-cart"><ShoppingCart size={32} /><h3>Your bag is waiting</h3><p>Add stationery essentials from the shop to see them here.</p><button className="button button-primary" onClick={() => { setModal(''); scrollTo('shop'); }}>Browse the shop</button></div> : <><div className="cart-items">{cart.map((item) => <div className="cart-row" key={item.id}><span className="cart-emoji">{item.icon}</span><div className="cart-item-name"><b>{item.name}</b><small>{money(item.price)} each</small></div><div className="quantity"><button onClick={() => changeQuantity(item.id, -1)}><Minus size={13} /></button><span>{item.quantity}</span><button onClick={() => changeQuantity(item.id, 1)}><Plus size={13} /></button></div><b>{money(item.price * item.quantity)}</b></div>)}</div><div className="cart-total"><span>Estimated total</span><b>{money(cartTotal)}</b></div><p className="form-hint">Checkout and payment will be connected in a later development phase.</p><button className="button button-primary full-button" onClick={() => { setModal('order'); setOrderType(STATIONERY_ORDER_TYPE); }}>Continue with request <ArrowRight size={16} /></button></>}</div>}
           {modal === 'order' && <form className="order-form" onSubmit={submitOrder}>
             <p className="form-intro">Tell us what you need and attach your PDF or Word document. Your order and document will be sent securely to the shop.</p>
-            <label>What do you need?<select value={orderType} onChange={(e) => setOrderType(e.target.value)}><option>Printing</option><option>Photocopying</option><option>University form</option><option>Binding & finishing</option><option>Stationery purchase</option></select></label>
+            <label>What do you need?<select value={orderType} onChange={(e) => setOrderType(e.target.value)}><option>Printing</option><option>Photocopying</option><option>University form</option><option>Binding & finishing</option><option>{STATIONERY_ORDER_TYPE}</option></select></label>
             {orderType === 'Printing' && <label>How are you submitting your document?<select value={submissionMode} onChange={(e) => setSubmissionMode(e.target.value)}><option value="complete_document">Complete document (already has a cover page)</option><option value="cover_and_assignment">Add a generated UDOM cover page to my PDF assignment</option></select><small className="field-note">{submissionMode === 'cover_and_assignment' ? (generatedCover ? 'Your generated cover is ready. Upload the assignment PDF below; the cover will be added as page 1.' : 'Create your cover in the Document Workspace above, then upload your PDF assignment.') : 'Upload your finished PDF or Word document. It will be printed without changes.'}</small></label>}
             <label>Order type<select value={customerType} onChange={(e) => setCustomerType(e.target.value)}><option>Individual</option><option>Group</option></select></label>
             {customerType === 'Group' && <>
@@ -419,7 +298,7 @@ export default function App() {
             <label>Full name<input name="customer_name" required placeholder="Your name" /></label>
             <label>Student registration number <input name="registration_number" placeholder="e.g. T24-..." /></label>
             <label>Phone number <input name="phone" required type="tel" placeholder="+255 ..." /></label>
-            {orderType !== 'Stationery purchase' && <>
+            {orderType !== STATIONERY_ORDER_TYPE && <>
               {orderType !== 'Binding & finishing' && <label>{orderType === 'Printing' ? (submissionMode === 'cover_and_assignment' ? 'Assignment PDF (maximum 20 MB)' : 'Complete document: PDF or Word (maximum 20 MB)') : 'Document: PDF or Word (optional, maximum 20 MB)'} <input name="document_file" type="file" accept={orderType === 'Printing' && submissionMode === 'cover_and_assignment' ? '.pdf,application/pdf' : DOCUMENT_ACCEPT} required={orderType === 'Printing'} onChange={onDocumentChange} /></label>}
               {PAGE_BASED_TYPES.includes(orderType) && <label>Number of pages <input name="pages" type="number" inputMode="numeric" min="1" max={MAX_PAGES} required value={pages} onChange={(e) => { setPages(e.target.value); setPagesNote(''); }} placeholder="Filled in automatically from your PDF" />
                 {pagesNote && <small className="field-note">{pagesNote}</small>}</label>}

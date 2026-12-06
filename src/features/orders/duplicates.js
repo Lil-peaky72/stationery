@@ -1,7 +1,7 @@
 // Finds orders that look like the same order submitted twice. This only warns: nothing is changed or hidden.
 // Two orders are possible duplicates when they come from the same person, ask for exactly the same thing,
 // and were placed within WINDOW_MINUTES of each other. Cancelled orders are ignored.
-export const WINDOW_MINUTES = 10;
+import { DUPLICATE_WINDOW_MINUTES as WINDOW_MINUTES } from '../../config/business.js';
 
 const digits = (value) => String(value || '').replace(/\D/g, '');
 const text = (value) => String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');

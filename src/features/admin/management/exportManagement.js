@@ -1,20 +1,13 @@
 import { dateKey, timeOfDay } from '../sales/analytics.js';
 import { bucketLabel, docTypeOf, fillSeries, percentChange, previousRange } from './management.js';
 
-const NAVY = 'FF102B56';
+import { NAVY, downloadWorkbook, styleHeader } from '../excelShared.js';
 const TEAL = 'FF23827E';
 const GREY = 'FF718096';
 const TZS_FORMAT = '#,##0';
 
 // Excel has no time zones, so dates are written as the Dar es Salaam calendar date.
 const excelDate = (key) => new Date(key + 'T00:00:00Z');
-
-function styleHeader(row) {
-  row.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-  row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
-  row.alignment = { vertical: 'middle', wrapText: true };
-  row.height = 22;
-}
 
 // Adds a sheet with a header row, then one row per item. `columns` are [header, width, key, numFmt].
 function addTable(workbook, name, columns, rows) {
@@ -211,22 +204,8 @@ export function buildManagementWorkbook(ExcelJS, { range, granularity, overview,
   return workbook;
 }
 
-export function managementFileName(from, to) {
+function managementFileName(from, to) {
   return from === to ? `stationery-management_${from}.xlsx` : `stationery-management_${from}_to_${to}.xlsx`;
 }
 
-// Builds the workbook and downloads it. Excel support is loaded only when the button is pressed.
-export async function downloadManagementWorkbook(report) {
-  const ExcelJS = (await import('exceljs')).default;
-  const workbook = buildManagementWorkbook(ExcelJS, report);
-  const buffer = await workbook.xlsx.writeBuffer();
-  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = managementFileName(report.range.from, report.range.to);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+export const downloadManagementWorkbook = (report) => downloadWorkbook((ExcelJS) => buildManagementWorkbook(ExcelJS, report), managementFileName(report.range.from, report.range.to));

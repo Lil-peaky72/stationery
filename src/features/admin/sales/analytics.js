@@ -1,10 +1,10 @@
 // Sales reporting helpers. Every date is read in Dar es Salaam time (UTC+3, no daylight saving).
 
-export const TZ = 'Africa/Dar_es_Salaam';
-export const UTC_OFFSET = '+03:00';
+const TZ = 'Africa/Dar_es_Salaam';
+const UTC_OFFSET = '+03:00';
 
 // "Sales" are all orders except these. Pending and in-progress orders still count as booked sales.
-export const EXCLUDED_STATUSES = ['Cancelled', 'Failed'];
+const EXCLUDED_STATUSES = ['Cancelled', 'Failed'];
 export const isSale = (order) => !EXCLUDED_STATUSES.includes(order.status);
 
 const partsFormatter = new Intl.DateTimeFormat('en-US', {

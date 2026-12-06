@@ -53,8 +53,6 @@ export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
 export const MAX_DOCUMENT_MB = MAX_DOCUMENT_BYTES / (1024 * 1024);
 // Private storage bucket for customer files. Keep in step with api/_retention.js.
 export const DOCUMENT_BUCKET = 'print-jobs';
-// Files are removed this long after printing (hours). The server job in api/_retention.js is what enforces it.
-export const DOCUMENT_RETENTION_HOURS = 48;
 
 // ---- Order workflow (admin) --------------------------------------------------------------------
 export const ORDER_STATUSES = ['Pending', 'Printing', 'Printed', 'Failed', 'Ready for collection', 'Completed', 'Cancelled'];

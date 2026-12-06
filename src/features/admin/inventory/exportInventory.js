@@ -1,7 +1,7 @@
 import { dateKey, timeOfDay } from '../sales/analytics.js';
 import { STATUS_LABELS, kindLabel } from './inventory.js';
 
-const NAVY = 'FF102B56';
+import { NAVY, downloadWorkbook } from '../excelShared.js';
 const TZS_FORMAT = '#,##0';
 const excelDate = (key) => new Date(key + 'T00:00:00Z');
 
@@ -65,17 +65,4 @@ export function inventoryFileName(from, to) {
   return `stationery-inventory_${from}_to_${to}.xlsx`;
 }
 
-// Loads Excel support only when the button is pressed.
-export async function downloadInventoryWorkbook(report) {
-  const ExcelJS = (await import('exceljs')).default;
-  const workbook = buildInventoryWorkbook(ExcelJS, report);
-  const buffer = await workbook.xlsx.writeBuffer();
-  const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = inventoryFileName(report.range.from, report.range.to);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
-}
+export const downloadInventoryWorkbook = (report) => downloadWorkbook((ExcelJS) => buildInventoryWorkbook(ExcelJS, report), inventoryFileName(report.range.from, report.range.to));

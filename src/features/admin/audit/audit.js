@@ -20,16 +20,16 @@ export function whoLabel(id, currentId) {
   return 'Admin ' + String(id).replace(/-/g, '').slice(-4);
 }
 
-export function describePrice(row) {
+function describePrice(row) {
   const name = row.label || row.price_key;
   return { title: `${name}: price changed`, detail: `TZS ${fmt(row.old_price)} → TZS ${fmt(row.new_price)}` };
 }
-export function describeStock(row) {
+function describeStock(row) {
   const name = row.stationery_products?.name || 'Unknown product';
   const c = Number(row.quantity_change);
   return { title: `${name}: ${kindLabel(row.kind)}`, detail: `${c > 0 ? '+' : '−'}${fmt(Math.abs(c))}${row.note ? ' · ' + row.note : ''}` };
 }
-export function describeOrder(row) {
+function describeOrder(row) {
   const ref = row.orders?.reference || 'an order';
   return { title: `Order ${ref}`, detail: `${row.from_status || 'New'} → ${row.to_status}` };
 }
