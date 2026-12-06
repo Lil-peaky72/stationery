@@ -2,8 +2,8 @@ import React from 'react';
 import { formatTZS } from '../../../lib/pricing.js';
 
 function shortMoney(value) {
-  if (value >= 1000000) return (value / 1000000).toFixed(value >= 10000000 ? 0 : 1).replace(/\\.0$/, '') + 'M';
-  if (value >= 1000) return (value / 1000).toFixed(value >= 10000 ? 0 : 1).replace(/\\.0$/, '') + 'k';
+  if (value >= 1000000) return (value / 1000000).toFixed(value >= 10000000 ? 0 : 1).replace(/\.0$/, '') + 'M';
+  if (value >= 1000) return (value / 1000).toFixed(value >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k';
   return String(Math.round(value));
 }
 
