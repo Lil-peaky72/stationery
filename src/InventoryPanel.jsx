@@ -11,7 +11,6 @@ import { ProductTable, sortRows } from './components/inventory/ProductTable.jsx'
 import MovementHistory from './components/inventory/MovementHistory.jsx';
 
 const fmt = (value) => Math.round(Number(value) || 0).toLocaleString('en-US');
-const PERIODS = [['today', 'Today'], ['week', 'Last 7 days'], ['month30', 'Last 30 days'], ['thisMonth', 'This month'], ['lastMonth', 'Previous month']];
 
 // ---------------------------------------------------------------------------------------
 // Page
