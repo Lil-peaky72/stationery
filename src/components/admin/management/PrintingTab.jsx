@@ -3,7 +3,7 @@ import { dateKey } from '../../../lib/analytics.js';
 import { ageLabel, durationLabel, fillSeries, fmtNum } from '../../../lib/management.js';
 import { BarChart, Kpi, SortableTable } from './ManagementWidgets.jsx';
 
-function PrintingTab({ printing, printingError, history, historyError, loadedRange, granularity }) {
+export default function PrintingTab({ printing, printingError, history, historyError, loadedRange, granularity }) {
   const series = useMemo(
     () => (printing ? fillSeries(printing.series, loadedRange.from, loadedRange.to, granularity, { jobs: 0, pages: 0, copies: 0 }) : []),
     [printing, loadedRange, granularity]
