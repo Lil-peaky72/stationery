@@ -6,7 +6,7 @@ import PushNotifications from './PushNotifications.jsx';
 import OrderStats from './components/admin/OrderStats.jsx';
 import PrinterConnectionPanel from './components/admin/PrinterConnectionPanel.jsx';
 import OrderTable from './components/admin/OrderTable.jsx';
-import { findDuplicates, isCancellable } from './lib/duplicates.js';
+import { findDuplicates } from './lib/duplicates.js';
 import './admin.css';
 
 // Loaded only when the Management tab is opened, so the shop and the orders screen stay as light as before.
@@ -18,10 +18,6 @@ const AGENT_URL = 'http://127.0.0.1:4317';
 const STATUSES = ['Pending', 'Printing', 'Printed', 'Failed', 'Ready for collection', 'Completed', 'Cancelled'];
 const PRINTABLE_STATUSES = ['Pending', 'Failed', 'Printed'];
 const TOKEN_KEY = 'stationery_print_token';
-
-const formatDate = (value) => new Date(value).toLocaleString('en-GB', {
-  timeZone: 'Africa/Dar_es_Salaam', dateStyle: 'medium', timeStyle: 'short'
-});
 
 async function agentRequest(path, token, { method = 'GET', body, timeout = 15000 } = {}) {
   const response = await fetch(AGENT_URL + path, {
