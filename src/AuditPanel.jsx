@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from './lib/supabase.js';
-import { dateKey, presetRange, rangeBounds, timeOfDay, todayKey } from './lib/analytics.js';
+import { presetRange, rangeBounds, todayKey } from './lib/analytics.js';
+import ActivityTimeline from './components/admin/audit/ActivityTimeline.jsx';
 import { SOURCE_NAMES, TYPES, loadActivity, loadAllActivity } from './lib/audit.js';
 import './inventory.css';
 import './audit.css';
@@ -72,15 +73,7 @@ export default function AuditPanel() {
       {state.loading && !state.data && <div className="iv-skeleton" aria-busy="true" aria-label="Loading" />}
       {state.data && events.length === 0 && !state.loading && <p className="iv-empty">No activity in this period.</p>}
       {events.length > 0 && (
-        <ul className={'au-list' + (state.loading ? ' iv-busy' : '')}>
-          {events.map((e) => (
-            <li key={e.key} className="au-item">
-              <span className={'au-dot ' + e.type} aria-hidden="true" />
-              <div className="au-main"><strong>{e.title}</strong><span>{e.detail}</span></div>
-              <div className="au-meta"><span>{dateKey(e.at)} {timeOfDay(e.at)}</span><span>{e.by}</span></div>
-            </li>
-          ))}
-        </ul>
+        <ActivityTimeline events={events} loading={state.loading} />
       )}
       {state.data?.truncated && <p className="iv-note">Showing the latest 200 of each kind. Narrow the dates to see older entries.</p>}
       <p className="iv-note">Counting starts when each SQL file was run. Earlier changes are not known.</p>
