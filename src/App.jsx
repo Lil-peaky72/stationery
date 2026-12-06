@@ -283,7 +283,6 @@ export default function App() {
         <HeroSection onPrint={() => openOrder('Printing')} onExplore={() => scrollTo('shop')} />
 
         <TrustStrip />
-        <TrustStrip />
 
         <DocumentStudio onUseCover={(file) => { if (file) { setGeneratedCover(file); flash('Cover page created. Choose “Cover page + PDF assignment” when placing your print order.'); } else setGeneratedCover(null); }} />
 
