@@ -7,6 +7,7 @@ import OrderStats from './components/admin/OrderStats.jsx';
 import PrinterConnectionPanel from './components/admin/PrinterConnectionPanel.jsx';
 import OrderTable from './components/admin/OrderTable.jsx';
 import AdminPageHeader from './components/admin/AdminPageHeader.jsx';
+import AdminAccessScreen from './components/admin/AdminAccessScreen.jsx';
 import { findDuplicates } from './lib/duplicates.js';
 import './admin.css';
 
@@ -264,43 +265,36 @@ export default function Admin() {
   }
 
   if (session === undefined) {
-    return <main className="admin-login"><p className="admin-muted">Loading…</p></main>;
+    return <AdminAccessScreen status="loading" />;
   }
 
   if (!session) {
     return (
-      <main className="admin-login">
-        <form onSubmit={signIn}>
-          <div className="admin-mark"><img src="https://journals.udom.ac.tz/public/site/logo_udom.png" alt="University of Dodoma official logo" /></div>
-          <p className="admin-kicker">STATIONERY / SECURE AREA</p>
-          <h1>Admin sign in</h1>
-          <p>Sign in with the administrator account created in Supabase.</p>
-          <label>Email<input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-          <label>Password<input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-          <button className="admin-primary" disabled={signingIn}>{signingIn ? 'Signing in…' : 'Sign in'}</button>
-          <a href="/">Back to shop</a>
-        </form>
-        {message && <div className="admin-toast">{message}</div>}
-      </main>
+      <AdminAccessScreen
+        status="signed-out"
+        email={email}
+        password={password}
+        signingIn={signingIn}
+        message={message}
+        onEmailChange={setEmail}
+        onPasswordChange={setPassword}
+        onSignIn={signIn}
+      />
     );
   }
 
   if (isAdmin === null) {
-    return <main className="admin-login"><p className="admin-muted">Checking access…</p></main>;
+    return <AdminAccessScreen status="checking" />;
   }
 
   if (!isAdmin) {
     return (
-      <main className="admin-login">
-        <form onSubmit={(e) => { e.preventDefault(); signOut(); }}>
-          <div className="admin-mark"><img src="https://journals.udom.ac.tz/public/site/logo_udom.png" alt="University of Dodoma official logo" /></div>
-          <h1>No access</h1>
-          <p>{session.user.email} is not set up as a Stationery administrator.</p>
-          <button className="admin-primary">Sign out</button>
-          <a href="/">Back to shop</a>
-        </form>
-        {message && <div className="admin-toast">{message}</div>}
-      </main>
+      <AdminAccessScreen
+        status="denied"
+        userEmail={session.user.email}
+        message={message}
+        onSignOut={signOut}
+      />
     );
   }
 
