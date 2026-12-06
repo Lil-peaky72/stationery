@@ -1,16 +1,9 @@
 import React from 'react';
 
-const BASE_FIELDS = [
-  ['name', 'Full name'],
-  ['registration', 'Registration number'],
-  ['gender', 'Gender'],
-  ['signature', 'Signature / initials']
-];
-
 export default function StudentIdentityFields({ student, onChange, nameLabel = 'Full name', includeCourse = false }) {
   const fields = [
-    [ 'name', nameLabel ],
-    [ 'registration', 'Registration number' ],
+    ['name', nameLabel],
+    ['registration', 'Registration number'],
     ...(includeCourse ? [['course', 'Course short name']] : []),
     ['gender', 'Gender'],
     ['signature', 'Signature / initials']
