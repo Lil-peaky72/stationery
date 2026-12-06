@@ -81,7 +81,7 @@ SQL files are incremental and some are optional. Read each file's header before 
 - Print-status history: `supabase/print-status-history.sql`
 - Management reports: `supabase/management-reporting.sql` and `supabase/management-printing.sql`
 
-The catalogue migration is recorded under `supabase/migrations/`. It extends the inventory product table for shop fields and makes the database authoritative for stationery-order pricing. Confirm the migration version in Supabase before applying it to any environment.
+The production catalogue migration is tracked in the outstanding catalogue-migration change (PR #19). It extends the inventory product table for shop fields and makes the database authoritative for stationery-order pricing. Production was reported as already migrated; verify migration version `20261203165141` in Supabase before applying or replaying it in any environment.
 
 ## Deployment and operations
 
