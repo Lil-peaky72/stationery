@@ -1,3 +1,4 @@
+import React from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 
 export default function HeroSection({ onPrint, onExplore }) {

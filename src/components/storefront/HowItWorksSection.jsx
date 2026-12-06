@@ -1,3 +1,4 @@
+import React from 'react';
 export default function HowItWorksSection() {
   return (
     <section className="section-wrap how-section">
