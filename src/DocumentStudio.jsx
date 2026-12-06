@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { FileText, Printer, RotateCcw } from 'lucide-react';
 import './document-studio.css';
-import { DEFAULT_COVER_DETAILS, MAX_GROUP_STUDENTS, MIN_GROUP_STUDENTS, clampGroupStudentCount, createDefaultGroupStudent, createDefaultGroupStudents } from './config/document.js';
+import { DEFAULT_COVER_DETAILS, MAX_GROUP_STUDENTS, MIN_GROUP_STUDENTS, clampGroupStudentCount, createDefaultGroupStudent, createDefaultGroupStudents, splitGroupStudentsForCover } from './config/document.js';
 
 export default function DocumentStudio({ onUseCover = () => {} }) {
   const [details, setDetails] = useState(() => ({ ...DEFAULT_COVER_DETAILS }));
@@ -56,17 +56,48 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
       const students = details.nature === 'GROUP ASSIGNMENT' ? groupStudents : [{ name: details.name, registration: details.registration, course: details.courseShort, gender: details.gender, signature: details.signature }];
       const headers = ['NO', 'NAME', 'REGISTRATION NO', 'COURSE', 'G', 'SIGN'];
       const widths = [30, 125, 125, 75, 35, 65];
-      let x = 55;
-      headers.forEach((head, i) => { page.drawText(head, { x, y, size: 7, font: bold, color: ink }); x += widths[i]; });
+      const { firstPage: firstPageStudents, continuation: continuationStudents } = splitGroupStudentsForCover(students);
+      const drawTableHeader = (targetPage, tableY) => {
+        let tableX = 55;
+        headers.forEach((head, i) => {
+          targetPage.drawText(head, { x: tableX, y: tableY, size: 7, font: bold, color: ink });
+          tableX += widths[i];
+        });
+      };
+      const drawStudentRows = (targetPage, rows, startY, rowGap, firstIndex = 0) => {
+        let rowY = startY;
+        rows.forEach((student, index) => {
+          const values = [String(firstIndex + index + 1), student.name, student.registration, student.course, student.gender, student.signature];
+          let rowX = 55;
+          values.forEach((value, i) => {
+            targetPage.drawText(String(value || '').slice(0, i === 1 ? 22 : 18), { x: rowX, y: rowY, size: 7, font: regular, color: ink });
+            rowX += widths[i];
+          });
+          targetPage.drawLine({ start: { x: 55, y: rowY - 5 }, end: { x: 540, y: rowY - 5 }, thickness: 0.35, color: rgb(0.75, 0.78, 0.82) });
+          rowY -= rowGap;
+        });
+      };
+
+      drawTableHeader(page, y);
       y -= 20;
-      students.slice(0, 20).forEach((student, index) => {
-        const values = [String(index + 1), student.name, student.registration, student.course, student.gender, student.signature];
-        x = 55;
-        values.forEach((value, i) => { page.drawText(String(value || '').slice(0, i === 1 ? 22 : 18), { x, y, size: 7, font: regular, color: ink }); x += widths[i]; });
-        page.drawLine({ start: { x: 55, y: y - 5 }, end: { x: 540, y: y - 5 }, thickness: 0.35, color: rgb(0.75, 0.78, 0.82) });
-        y -= 24;
-      });
+      drawStudentRows(page, firstPageStudents, y, 24);
       center('UNIVERSITY OF DODOMA', 55, 8, bold);
+
+      // Group sizes up to 50 are supported. Keep the official cover readable and continue
+      // the remaining names on a separate A4 roster page rather than clipping them off.
+      if (continuationStudents.length) {
+        const continuationPage = pdf.addPage([595.28, 841.89]);
+        const centerOnPage = (targetPage, text, textY, size, font) => {
+          const width = font.widthOfTextAtSize(text, size);
+          targetPage.drawText(text, { x: (595.28 - width) / 2, y: textY, size, font, color: ink });
+        };
+        centerOnPage(continuationPage, 'THE UNIVERSITY OF DODOMA', 790, 15, bold);
+        centerOnPage(continuationPage, 'GROUP ASSIGNMENT - STUDENT INFORMATION (CONTINUED)', 766, 10, regular);
+        continuationPage.drawLine({ start: { x: 55, y: 748 }, end: { x: 540, y: 748 }, thickness: 1, color: ink });
+        drawTableHeader(continuationPage, 725);
+        drawStudentRows(continuationPage, continuationStudents, 705, 16, firstPageStudents.length);
+        centerOnPage(continuationPage, 'UNIVERSITY OF DODOMA', 45, 8, bold);
+      }
       const file = new File([await pdf.save()], 'udom-assignment-cover.pdf', { type: 'application/pdf' });
       onUseCover(file);
     } catch (error) {
@@ -99,7 +130,7 @@ export default function DocumentStudio({ onUseCover = () => {} }) {
           <label className="document-field">Nature of work<select value={details.nature} onChange={e => changeNature(e.target.value)}><option>INDIVIDUAL ASSIGNMENT</option><option>GROUP ASSIGNMENT</option><option>FIELD REPORT</option><option>RESEARCH REPORT</option><option>COURSEWORK</option></select></label>
           {details.nature === 'GROUP ASSIGNMENT' ? <>
             <label className="document-field">Number of group members<input type="number" min={MIN_GROUP_STUDENTS} max={MAX_GROUP_STUDENTS} value={groupStudents.length} onChange={e => changeStudentCount(e.target.value)}/></label>
-            <p className="document-help">Increase the number to add more students. Each member gets a row on the cover page.</p>
+            <p className="document-help">Increase the number to add more students. Longer group lists continue on an additional page in the generated PDF.</p>
             {groupStudents.map((student,index) => <div className="group-student-editor" key={index}>
               <strong>Student {index + 1}</strong>
               { [['name','Full name'],['registration','Registration number'],['course','Course short name'],['gender','Gender'],['signature','Signature / initials']].map(([key,label]) => <label className="document-field" key={key}>{label}<input value={student[key]} onChange={e => updateStudent(index,key,e.target.value)} placeholder={label}/></label>)}

@@ -20,3 +20,13 @@ export function createDefaultGroupStudent(course = DEFAULT_COVER_DETAILS.courseS
 export function createDefaultGroupStudents(count = MIN_GROUP_STUDENTS, course = DEFAULT_COVER_DETAILS.courseShort) {
   return Array.from({ length: clampGroupStudentCount(count) }, () => createDefaultGroupStudent(course));
 }
+
+export const GROUP_COVER_FIRST_PAGE_CAPACITY = 11;
+
+export function splitGroupStudentsForCover(students = []) {
+  const list = Array.isArray(students) ? students : [];
+  return {
+    firstPage: list.slice(0, GROUP_COVER_FIRST_PAGE_CAPACITY),
+    continuation: list.slice(GROUP_COVER_FIRST_PAGE_CAPACITY)
+  };
+}
